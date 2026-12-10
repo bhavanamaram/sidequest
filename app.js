@@ -1,24 +1,40 @@
-const quests = [
- ['Find the tower in a reflection','Campanile Esplanade','Look for the Campanile reflected in glass or a puddle. Frame the tower twice in one shot.',0,20,37.8721,-122.2578],
- ['Chase a ripple','Aquatic Park','Walk the lagoon edge and catch a ripple just as it breaks a reflection.',0,25,37.858,-122.299],
- ['Frame the skyline','César Chávez Park','Look across the bay and use a curve in the shoreline to frame your view.',0,30,37.872,-122.319],
- ['Collect three greens','Live Oak Park','Find three shades of green beside the creek and fit them in a single photo.',0,15,37.882,-122.269],
- ['Follow your nose','Gourmet Ghetto · Shattuck Avenue','Scout the menus along Shattuck. Find a snack within your cap and photograph your pick or its menu.',5,25,37.88,-122.269],
- ['Hunt for hand lettering','Telegraph Avenue','Walk one block and find the most expressive hand-painted letter on a storefront.',0,15,37.866,-122.258]
-];
-const day = (d=new Date()) => [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-let state=JSON.parse(localStorage.getItem('berkeleyQuest')||'{"budget":0,"log":{}}'), coords;
-const save=()=>localStorage.setItem('berkeleyQuest',JSON.stringify(state));
-function streak(){let d=new Date(), n=0;if(!state.log[day(d)])d.setDate(d.getDate()-1);while(state.log[day(d)]){n++;d.setDate(d.getDate()-1)}return n}
-function pool(){let list=quests.filter(q=>q[3]<=state.budget);if(coords){const dist=q=>(q[5]-coords.latitude)**2+(.79*(q[6]-coords.longitude))**2;list.sort((a,b)=>dist(a)-dist(b));list=list.slice(0,3)}return list}
+const $=s=>document.querySelector(s);
+const day=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const st=Object.assign({budget:0,log:{},saved:[]},JSON.parse(localStorage.getItem('berkeleyQuest')||'{}'));
+const tabs=['Today','Explore','Friends','Journal','Profile'], icons=['☀','⌖','♧','▤','◎'];
+const safe=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let filter='All',coords;
+function save(){localStorage.setItem('berkeleyQuest',JSON.stringify(st))}
+function pool(){const ids=quests.map((_,i)=>i).filter(i=>quests[i][3]<=st.budget);if(!coords)return ids;const dist=i=>(quests[i][5]-coords.latitude)**2+(.79*(quests[i][6]-coords.longitude))**2;return ids.sort((a,b)=>dist(a)-dist(b)).slice(0,3)}
+function current(){const ids=pool();if(st.date!==day()||!ids.includes(st.pick)){st.pick=ids[Number(day().replaceAll('-',''))%ids.length];st.date=day();save()}return st.log[day()]?.id??st.pick}
+function streak(){let d=new Date(),n=0;if(!st.log[day(d)])d.setDate(d.getDate()-1);while(st.log[day(d)]){n++;d.setDate(d.getDate()-1)}return n}
+const tile=i=>'<a class="tile" href="#quest/'+i+'">'+poster(i)+'<div><small>'+quests[i][4]+' MIN · '+(quests[i][3]?'FOOD':'FREE')+'</small><h3>'+quests[i][0]+'</h3></div></a>';
+function hero(i,actions){const q=quests[i];return '<section class="hero"><div class="copy"><small>'+q[1].toUpperCase()+'</small><h2>'+q[0]+'.</h2><p>'+q[2]+'</p><div class="stats"><span>'+q[4]+' minutes</span><span>'+(q[3]?'Check menu price':'Free outing')+'</span></div>'+actions+'</div><div class="visual">'+poster(i)+'</div></section>'}
+const button=(label,action,primary=false)=>'<button data-action="'+action+'" class="'+(primary?'primary':'')+'">'+label+'</button>';
 function render(){
- const date=day(), list=pool(), seed=Number(date.replaceAll('-',''));
- if(state.date!==date){state.date=date;state.skip=null;state.pick=null}
- let q=quests[state.pick] || list[seed%list.length];if(!list.includes(q)&&!state.log[date])q=list[seed%list.length];
- if(state.log[date])q=quests[state.log[date].id];state.pick=quests.indexOf(q);save();
- view.innerHTML='<p><small>DAILY FIELD GUIDE　/　'+date+'</small></p><h1>Today’s quest.</h1><div class="row"><label>DAILY CAP <select id="budget">'+[0,5,10,20].map(n=>'<option '+(n===state.budget?'selected':'')+' value="'+n+'">$'+n+'</option>').join('')+'</select></label><button id="loc">◎ Near me</button></div><div class="card"><div class="art"></div><article><small>'+q[1].toUpperCase()+'</small><h2>'+q[0]+'</h2><p>'+q[2]+'</p><small>'+q[4]+' MIN　·　'+(q[3]?'CHECK MENU PRICE':'FREE')+'</small><p><a target="_blank" rel="noopener" href="https://maps.google.com/?q='+q[5]+','+q[6]+'">Open map ↗</a></p>'+(state.log[date]?'<b>✓ Quest complete</b>':'<button class="action" id="finish">Finish with a photo</button><input hidden type="file" accept="image/*" id="photo">')+'</article></div><div class="row"><b>'+streak()+' day streak</b><button id="reroll">Reroll quest ↻</button></div>';
- budget.onchange=e=>{state.budget=+e.target.value;render()};reroll.disabled=!!state.log[date]||state.skip===date;reroll.onclick=()=>{state.pick=quests.indexOf(list[(list.indexOf(q)+1)%list.length]);state.skip=date;render()};
- loc.onclick=()=>{if(!navigator.geolocation){msg.textContent='Location is unavailable. Berkeley quests are ready.';return}navigator.geolocation.getCurrentPosition(p=>{coords=p.coords;state.pick=null;render();msg.textContent='Showing quests from the three closest eligible Berkeley spots.'},()=>msg.textContent='Location unavailable. Showing Berkeley quests.')};
- if(!state.log[date]){finish.onclick=()=>photo.click();photo.onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const bitmap=await createImageBitmap(file), c=document.createElement('canvas');let scale=Math.min(1,600/Math.max(bitmap.width,bitmap.height));c.width=bitmap.width*scale;c.height=bitmap.height*scale;c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);state.log[date]={id:quests.indexOf(q),image:c.toDataURL('image/jpeg',.65)};save();render();msg.textContent='Photo saved to your journal.'}catch{delete state.log[date];msg.textContent='Could not save this photo. Try a smaller JPEG or free up browser storage.'}}}
+ const [page,arg]=(location.hash.slice(1)||'today').split('/'),id=current(),done=st.log[day()], detail=Number(arg),q=quests[detail];
+ const active=({quest:'explore',recap:'today'})[page]||page;
+ $('nav').innerHTML=tabs.map((t,i)=>'<a href="#'+t.toLowerCase()+'" '+(active===t.toLowerCase()?'aria-current="page"':'')+'><b>'+icons[i]+'</b>'+t+'</a>').join('');
+ const title=(k,t)=>'<p class="eyebrow">'+k+'</p><h1>'+t+'</h1>';
+ let html='';
+ switch(page){
+ case 'explore':{const list=quests.map((_,i)=>i).filter(i=>filter==='All'||(filter==='Saved'?st.saved.includes(i):quests[i][3]===0));html=title('Berkeley field guide','Explore the city.')+'<div class="filters">'+['All','Free','Saved'].map(f=>'<button data-filter="'+f+'" aria-pressed="'+(f===filter)+'">'+f+'</button>').join(' ')+'</div><div class="grid">'+(list.map(tile).join('')||'<p>Save a quest to find it here.</p>')+'</div>';break}
+ case 'quest':if(!q){location.hash='explore';return}html=title('Field guide / Berkeley','Quest details.')+hero(detail,'<div>'+button(st.saved.includes(detail)?'Unsave':'Save idea','save')+' <a class="btn" target="_blank" rel="noopener" href="https://maps.google.com/?q='+q[5]+','+q[6]+'">Map ↗</a></div>');break;
+ case 'recap':html=title(quests[id][1],'Record the day.')+'<form class="paper" id="entry"><h3>'+quests[id][0]+'</h3><p><label>FIELD NOTE<textarea id="note" maxlength="500" placeholder="What caught your eye?"></textarea></label></p><p><label>OPTIONAL PHOTO<input id="photo" type="file" accept="image/*"></label></p><button class="primary">Finish quest</button></form>';break;
+ case 'journal':html=title(streak()+' day streak','Your journal.')+(Object.keys(st.log).length?Object.entries(st.log).reverse().map(([d,e])=>'<article class="paper"><small>'+d+'</small><h3>'+quests[e.id][0]+'</h3><p>'+safe(e.note)+'</p>'+(e.image?.startsWith('data:image/')?'<img alt="Quest photo" src="'+safe(e.image)+'"><p>'+button('Share photo','share/'+d)+'</p>':'')+'</article>').join(''):'<div class="paper"><h3>Your first field note</h3><p>Finish an outing to collect it here. A photo is optional.</p><a class="btn" href="#today">See today’s quest →</a></div>');break;
+ case 'profile':html=title('Outing preferences','Your defaults.')+'<section class="panel"><label>DAILY SPENDING CAP <select id="budget">'+[0,5,10,20].map(n=>'<option value="'+n+'" '+(n===st.budget?'selected':'')+'>$'+n+'</option>').join('')+'</select></label>'+button('Use my location','loc')+'<p>'+Object.keys(st.log).length+' completed · '+st.saved.length+' saved · '+streak()+' day streak</p></section>';break;
+ case 'friends':html=title('Shared outings','Friends.')+'<div class="paper"><h3>Send a friend your field photo</h3><p>Pick a completed outing in your journal to share its photo. The native app includes accounts and a friends feed.</p><a class="btn" href="#journal">Open journal →</a></div>';break;
+ default:html=title(new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),'Today in Berkeley.')+hero(id,done?'<a class="btn primary" href="#journal">View your field note →</a>':'<div><a class="btn primary" href="#recap">Record this outing →</a> '+(st.skip===day()?'':button('Reroll ↻','reroll'))+'</div>')+'<div class="sectionhead"><h2>Around town</h2><a href="#explore">Explore all ↗</a></div><div class="grid">'+quests.map((_,i)=>i).filter(i=>i!==id).slice(0,3).map(tile).join('')+'</div>'
+ }
+ $('#view').innerHTML=html;document.title=(page[0].toUpperCase()+page.slice(1))+' · Sidequest';
+ if($('#budget'))$('#budget').onchange=e=>{st.budget=+e.target.value;save();render()};
+ if($('#entry'))$('#entry').onsubmit=async e=>{e.preventDefault();const entry={id,note:$('#note').value};try{const f=$('#photo').files[0];if(f){const b=await createImageBitmap(f),c=document.createElement('canvas'),s=Math.min(1,700/Math.max(b.width,b.height));c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);entry.image=c.toDataURL('image/jpeg',.7)}if(!st.log[day()]){st.log[day()]=entry;try{save()}catch(err){delete st.log[day()];throw err}}location.hash='journal'}catch{message('Could not save. Try a smaller photo or a text entry.')}};
 }
-today.onclick=()=>{msg.textContent='';render()};journal.onclick=()=>{msg.textContent='';view.innerHTML='<h1>Photo journal.</h1>';const entries=Object.entries(state.log).reverse();if(!entries.length)view.innerHTML+='<p>Your first field photo goes here. Finish today’s quest to start your journal.</p>';for(const [date,item] of entries){const title=quests[item.id][0];let card=document.createElement('article');card.innerHTML='<small>'+date+'</small><h2>'+title+'</h2><img alt="Your quest photo"><button>Share photo ↗</button>';card.querySelector('img').src=item.image;card.querySelector('button').onclick=async()=>{const blob=await(await fetch(item.image)).blob(),file=new File([blob],'berkeley-quest.jpg',{type:'image/jpeg'});try{if(navigator.canShare?.({files:[file]}))await navigator.share({title,files:[file]});else{const a=document.createElement('a');a.href=item.image;a.download=file.name;a.click();msg.textContent='Photo downloaded for sharing.'}}catch(e){if(e.name!=='AbortError')msg.textContent='Sharing unavailable.'}};view.append(card)}};render();
+function message(s){$('#notice').textContent=s;setTimeout(()=>{if($('#notice').textContent===s)$('#notice').textContent=''},4000)}
+document.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.filter){filter=b.dataset.filter;render();return}const a=b.dataset.action;if(!a)return;
+ if(a==='save'){const i=+location.hash.split('/')[1];st.saved=st.saved.includes(i)?st.saved.filter(v=>v!==i):[...st.saved,i]}
+ if(a==='reroll'){const p=pool();st.pick=p[(p.indexOf(current())+1)%p.length];st.skip=day()}
+ if(a==='loc'){if(!navigator.geolocation)return message('Location unavailable');navigator.geolocation.getCurrentPosition(p=>{coords=p.coords;st.pick=null;render();message('Using nearby Berkeley spots')},()=>message('Location unavailable'));return}
+ if(a.startsWith('share/')){const image=st.log[a.slice(6)]?.image;if(!image)return;try{const file=new File([await(await fetch(image)).blob()],'sidequest.jpg',{type:'image/jpeg'});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});else{const link=document.createElement('a');link.href=image;link.download=file.name;link.click()}}catch{message('Sharing closed')}return}
+ save();render()};
+window.onhashchange=()=>{render();window.scrollTo(0,0)};render();

@@ -1,27 +1,46 @@
 # Sidequest Berkeley
 
-A daily excuse to get out and explore Berkeley. Today's assignment might be to find the Campanile in a reflection or photograph three shades of green beside the creek at Live Oak Park.
+Find a small outing within your spending cap, record what you saw, and swap discoveries with friends. The project includes a native Expo client, a Supabase backend, and a standalone Berkeley field guide.
 
-## Try it locally
+## Native iOS and Android
 
-Clone the repository, open its directory in a terminal, and run:
+From a computer with Node 20.19.4+ and npm, install the native dependencies:
 
 ```sh
-python3 -m http.server 8000
+cd native
+npm install
+cp .env.example .env
 ```
 
-Open [localhost:8000](http://localhost:8000). The app runs in the browser with plain JavaScript and CSS. There are no dependencies to install or keys to configure.
+Create a Supabase project with email/password authentication enabled. From the repository root, use the Supabase CLI to link the project and apply the database migration:
 
-## Take a quest
+```sh
+supabase init
+supabase link --project-ref YOUR_PROJECT_REF
+supabase db push
+supabase secrets set GOOGLE_PLACES_KEY=YOUR_PLACES_KEY OPENAI_API_KEY=YOUR_OPENAI_KEY
+supabase functions deploy mission
+```
 
-Pick a daily spending cap. **Near me** uses your location to narrow the pool to the three closest eligible Berkeley spots. You get one reroll per local calendar day. Finish with a photo to add the outing to your journal and extend your streak. The journal can share a photo through your device's share sheet or download it.
+Use a Google Cloud key with Places API (New) and billing enabled. Restrict it to that API. The mission function queries current nearby place records and excludes places explicitly reported closed. The model selects from those records and writes a mission. Time and budget are user allowances, not verified trip estimates. Provider usage can incur charges.
 
-The current edition has six curated missions. Budget filters use estimates. Check the posted menu before buying food. Photos and progress live in this browser's local storage. Clearing site data removes them.
+In native/.env, set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to the project's URL and public anon key. Keep the AI and Places keys in function secrets. Use a Supabase project configured for the JWT verification mode supported by your deployed function.
 
-## Publish with GitHub Pages
+Run npm start from native, then open a compatible Expo SDK 54 development client. For local native builds use npm run ios with full Xcode installed, or npm run android with Android Studio and an emulator or attached device.
 
-In the repository settings, open **Pages**, choose **Deploy from a branch**, and select **main** and **/ (root)**. Open the resulting HTTPS address on a phone to try location and photo sharing.
+Create an account, confirm the email if prompted, and pick a handle. Draw a mission under Today. The app requests foreground location and falls back to downtown Berkeley when permission is declined. Record a private note or add a photo and choose the Friends audience. Connect two accounts by handle and accept the request to see shared recaps. Pull fresh results with Refresh feed.
 
-## Project scope
+## Browser field guide
 
-This release is a mobile web prototype. Native apps, AI-generated missions, live venue data, and a friends feed are planned features.
+Open index.html in a browser, or run python3 -m http.server 8000 at the repository root and visit http://localhost:8000. Today, Explore, Friends, Journal, and Profile have distinct routes. This edition uses six illustrated Berkeley outings and local storage, and works without service accounts. The native client handles cloud missions and the account-based feed.
+
+## Source layout
+
+- native/ — Expo app and mobile configuration
+- supabase/migrations/ — profiles, friend requests, recaps, private photo storage and access policies
+- supabase/functions/mission/ — authenticated live venue lookup and AI generation
+- index.html, style.css, places.js, art.js, app.js — local field guide
+
+## Release status
+
+The native source and backend require configuration and device testing before distribution. No store binaries or hosted backend are included.

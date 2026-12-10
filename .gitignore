@@ -2,3 +2,6 @@
 .env
 .env.*
 node_modules/
+
+!native/.env.example
+.expo/
