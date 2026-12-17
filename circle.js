@@ -94,7 +94,17 @@ async function syncCircle() {
       if (rev !== revision) return;
       const { day, i, note, photo } = e;
       const row = await query(
-        table().insert({ owner: id, day, i, note, photo }).select().single(),
+        table()
+          .insert({
+            owner: id,
+            day,
+            i,
+            note,
+            photo,
+            mission: e.mission || null,
+          })
+          .select()
+          .single(),
       );
       remote.push(row);
     }
@@ -143,13 +153,11 @@ async function social(cmd, ref, b) {
       )
         throw Error();
       await query(
-        authClient
-          .from("pals")
-          .insert({
-            sender: me,
-            recipient: ref,
-            alias: state.nickname || "Explorer",
-          }),
+        authClient.from("pals").insert({
+          sender: me,
+          recipient: ref,
+          alias: state.nickname || "Explorer",
+        }),
       );
     }
     if (cmd === "remove") {

@@ -192,15 +192,19 @@ function scene() {
 function eligible(i) {
   return places[i][4] <= state.time && places[i][5] <= state.budget;
 }
-function facts(i) {
+function facts(i, extra = null) {
   let [m, p, t, d, min, c] = places[i];
   return (
     "<small>" +
-    p +
+    esc(extra?.name || p) +
     "</small><h2>" +
-    t +
+    (extra
+      ? extra.ai
+        ? "Pip’s AI photo challenge"
+        : "A stop along the way"
+      : t) +
     "</h2><p>" +
-    d +
+    esc(extra?.task || d) +
     "</p><strong>" +
     min +
     " min on site · " +
@@ -215,7 +219,7 @@ function ticket() {
       '<div class="ticket" style="background:' +
       colors[places[e.i][0]] +
       '"><small>Today’s souvenir</small><img class="mini" src="pip.svg" alt="Pip"><h2>' +
-      places[e.i][2] +
+      esc(e.mission || places[e.i][2]) +
       "</h2><p>Stamped in your passport. See you tomorrow!</p>" +
       btn("Open passport ↗", "passport") +
       "</div>"
@@ -225,7 +229,7 @@ function ticket() {
       '<div class="ticket" style="background:' +
       colors[places[state.active][0]] +
       '">' +
-      facts(state.active) +
+      facts(state.active, outing(state.active)) +
       btn("Open directions ↗", "directions" + state.active, "quiet") +
       btn("Finish outing", "finish") +
       btn("Change the vibe", "reset", "quiet") +
@@ -278,8 +282,11 @@ function logItem(e, feed = false) {
     " · " +
     places[e.i][1] +
     "</small><h3>" +
-    places[e.i][2] +
+    (e.mission ? esc(e.mission.split(" · ")[0]) : places[e.i][2]) +
     "</h3>" +
+    (e.mission
+      ? "<p>" + esc(e.mission.split(" · ").slice(1).join(" · ")) + "</p>"
+      : "") +
     (e.photo ? '<img src="' + esc(e.photo) + '" alt="Outing photo">' : "") +
     "<p>" +
     esc(e.note) +
@@ -291,7 +298,11 @@ function logItem(e, feed = false) {
           e.day,
         )
       : "") +
-    btn("Share idea", "invite" + e.i, "pill") +
+    btn(
+      e.mission ? "Share original idea" : "Share idea",
+      "invite" + e.i,
+      "pill",
+    ) +
     "</article>"
   );
 }
@@ -401,10 +412,12 @@ function show(html) {
   $("section").innerHTML = html;
   if (!modal.open) modal.showModal();
 }
-function preview(i) {
+function preview(i, extra = null) {
+  draft = extra;
   show(
-    facts(i) +
-      btn("Open directions ↗", "directions" + i, "quiet") +
+    facts(i, draft) +
+      (!finished() && eligible(i) ? fieldActions(i) : "") +
+      btn("Open directions ↗", "routeTo" + i, "quiet") +
       (finished()
         ? "<p>Today is complete. Save this one for later.</p>"
         : eligible(i)
@@ -459,7 +472,7 @@ function recap() {
     day = today();
   show(
     "<h2>Keep this memory</h2><p>" +
-      places[i][2] +
+      esc(outing(i)?.task || places[i][2]) +
       '</p><form id="entry"><textarea maxlength="400" aria-label="Optional note" placeholder="What did you notice?"></textarea><label>Optional photo<input type="file" accept="image/*"></label><button class="primary">Stamp my passport</button><output></output></form>',
   );
   $("#entry").onsubmit = async (e) => {
@@ -486,7 +499,13 @@ function recap() {
         throw Error("Day changed");
       save({
         log: [
-          { day, i, note: f.querySelector("textarea").value, photo },
+          {
+            day,
+            i,
+            mission: outing(i) ? outing(i).name + " · " + outing(i).task : null,
+            note: f.querySelector("textarea").value,
+            photo,
+          },
           ...state.log,
         ],
       });
@@ -513,6 +532,9 @@ document.onclick = async (e) => {
   const a = b.dataset.do || b.id,
     i = Number(a.slice(-1));
   if (["passport", "home", "explore"].includes(a)) return go(a);
+  if (a.startsWith("stops")) return stops(i);
+  if (a.startsWith("remix")) return remix(i);
+  if (a.startsWith("original")) return preview(i);
   if (a === "account") return profile();
   if (a === "settings") return prefs();
   if (a === "reset") {
@@ -549,7 +571,7 @@ document.onclick = async (e) => {
   }
   if (a.startsWith("view")) preview(i);
   if (a.startsWith("choose")) {
-    save({ active: i, day: today() });
+    save({ active: i, day: today(), field: draft });
     go("home");
   }
   if (a.startsWith("save") || a.startsWith("mark")) {
@@ -559,12 +581,16 @@ document.onclick = async (e) => {
         : [...state.saved, i],
     });
     render();
-    if (a.startsWith("mark")) preview(i);
+    if (a.startsWith("mark")) preview(i, draft);
   }
-  if (a.startsWith("directions"))
+  if (a.startsWith("directions") || a.startsWith("routeTo"))
     window.open(
       "https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=" +
-        places[i].slice(6).join(","),
+        encodeURIComponent(
+          a.startsWith("routeTo")
+            ? draft?.address || places[i].slice(6).join(",")
+            : destination(i),
+        ),
       "_blank",
       "noopener",
     );

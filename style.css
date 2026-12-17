@@ -523,3 +523,8 @@ a:focus-visible {
 .pal {margin:12px 0; flex-flow:row wrap;align-items:center;background:#ffda70}
 .card {overflow-wrap:anywhere;min-width:0}
 @media(max-width:620px){.exchange{padding:19px;background-size:54px;background-position:right 15px top 12px}.exchange h2{padding-right:55px;min-height:46px}.exchange input{font-size:16px}}
+.field{margin:16px 0}
+.field .pill{margin:3px}
+.stop{display:block;width:100%;padding:12px;text-align:left;background:#c4d89c;border-radius:16px;margin:6px 0;font-size:14px}
+.stop:nth-child(odd){background:#ffda70}
+#fieldPanel:not(:empty){margin:12px 0;line-height:1.4}
