@@ -17,7 +17,7 @@ function switchProfile(user) {
       budget: 10,
       time: 30,
       hat: "",
-      ...JSON.parse(localStorage.getItem(key) || "{}"),
+      ...readJournal(key),
     };
     resetCircle();
     filter = "All";
@@ -35,7 +35,7 @@ function profile() {
       '</p><form id="editName"><label>Display name<input name="nickname" maxlength="28" placeholder="Your name" value="' +
       esc(state.nickname || "") +
       '"></label><button class="primary">Save name</button><output></output></form><p>Signed-in stamps sync across devices. Bookmarks stay here. Guest stamps stay separate.</p>' +
-      btn("Time and budget", "settings", "quiet") +
+      btn("Personalize my quests", "setup", "quiet") +
       (member
         ? '<button id="logout" class="pill">Sign out</button>'
         : authClient
@@ -121,3 +121,8 @@ if (authClient)
   authClient.auth.onAuthStateChange((event, session) =>
     switchProfile(session?.user || null),
   );
+
+if (typeof fetch === "function") {
+  loadForecast();
+  setInterval(loadForecast, 1800000);
+}

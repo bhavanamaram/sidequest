@@ -1,4 +1,4 @@
-const name = "sidequest-berkeley-v8";
+const name = "sidequest-berkeley-v9";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -6,15 +6,18 @@ self.addEventListener("install", (e) =>
       .then((c) =>
         c.addAll([
           "./",
-          "./field.js?v=8",
+          "./field.js?v=9",
           "./prompt.js?v=4",
-          "./app.js?v=8",
+          "./guide.js?v=9",
+          "./guide.css?v=9",
+          "./berkeley.svg",
+          "./app.js?v=9",
           "./config.js",
           "./supabase.js",
-          "./account.js?v=8",
-          "./duets.js?v=8",
-          "./circle.js?v=8",
-          "./style.css?v=8",
+          "./account.js?v=9",
+          "./duets.js?v=9",
+          "./circle.js?v=9",
+          "./style.css?v=9",
           "./room.svg",
           "./pip.svg",
           "./icon.png",
@@ -30,5 +33,11 @@ self.addEventListener("fetch", (e) => {
     e.request.method === "GET" &&
     new URL(e.request.url).origin === location.origin
   )
-    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+    e.respondWith(
+      fetch(e.request).catch(() =>
+        caches.match(e.request, {
+          ignoreSearch: e.request.mode === "navigate",
+        }),
+      ),
+    );
 });

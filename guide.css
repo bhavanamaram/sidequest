@@ -1,0 +1,213 @@
+.welcome,
+.weekly {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  border: 2px solid;
+  border-radius: 23px;
+  background: #ffda70;
+  margin: 0 0 22px;
+}
+.welcome strong {
+  font-size: 24px;
+}
+.welcome span,
+.weekly > div {
+  flex: 1 1 180px;
+}
+.weekly {
+  background: #fff6de;
+  margin-top: 24px;
+}
+.weekly select {
+  width: auto;
+}
+.forecast {
+  font-size: 14px;
+  margin: 12px 0 26px;
+}
+.forecast a {
+  text-decoration: underline;
+}
+.hello {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.hello img {
+  width: 72px;
+}
+.hello h2,
+.mapkey h2 {
+  font-size: 31px;
+  letter-spacing: -0.025em;
+}
+#guideForm fieldset,
+.split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+#guideForm legend {
+  font-weight: bold;
+  margin-bottom: 6px;
+}
+#guideForm fieldset label {
+  display: flex;
+  padding: 10px;
+  border-radius: 16px;
+  align-items: center;
+  font-size: 14px;
+  cursor: pointer;
+}
+#guideForm input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: #252221;
+}
+#guideForm {
+  gap: 11px;
+}
+#guideForm output:empty {
+  display: none;
+}
+.atlas {
+  display: grid;
+  grid-template-columns: 2.25fr 1fr;
+  align-items: center;
+  gap: 24px;
+}
+.paperMap {
+  background: url(berkeley.svg) center/100% 100%;
+  aspect-ratio: 720/500;
+  position: relative;
+  border: 2px solid;
+  border-radius: 26px;
+  overflow: hidden;
+}
+.pin,
+.secret {
+  position: absolute;
+  transform: translate(-50%, -50%) rotate(-7deg);
+  width: clamp(35px, 4vw, 54px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid;
+  box-shadow: 0 3px #24201f;
+  font-size: 19px;
+  font-weight: bold;
+}
+.pin.ink {
+  outline: 2px dashed;
+  outline-offset: 3px;
+}
+.pin:hover,
+.pin:focus-visible,
+.secret:hover {
+  transform: translate(-50%, -55%) rotate(5deg) scale(1.1);
+}
+.secret {
+  left: 45%;
+  top: 61%;
+  border: none;
+  box-shadow: none;
+  font-size: clamp(24px, 3vw, 38px);
+}
+.mapkey {
+  display: grid;
+  gap: 9px;
+}
+.mapkey > div {
+  border-top: 1px solid #dccdad;
+  padding-top: 7px;
+}
+.mapkey button {
+  display: block;
+  text-align: left;
+  min-height: 32px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:focus-visible {
+  outline: 3px solid #3641ba;
+  outline-offset: 3px;
+}
+button:disabled {
+  cursor: default;
+}
+@media (max-width: 950px) {
+  .atlas {
+    grid-template-columns: 1fr;
+  }
+  .mapkey {
+    grid-template-columns: 1fr 1fr;
+  }
+  .mapkey h2,
+  .mapkey small {
+    grid-column: 1/-1;
+  }
+  .mapkey button {
+    min-height: 44px;
+  }
+  .welcome,
+  .weekly {
+    padding: 15px;
+    gap: 12px;
+  }
+}
+@media (max-width: 500px) {
+  .welcome span {
+    flex-basis: 100%;
+  }
+  .mapkey {
+    font-size: 14px;
+  }
+  .weekly select {
+    max-width: 100%;
+  }
+  .paperMap {
+    border-radius: 18px;
+  }
+}
+h1 {
+  letter-spacing: -0.042em;
+  overflow-wrap: anywhere;
+}
+body {
+  padding-bottom: 110px;
+}
+.pip span {
+  max-width: 165px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+dialog {
+  max-height: 90dvh;
+}
+dialog section {
+  min-width: 0;
+}
+#guideForm select {
+  padding-inline: 8px;
+}
+#guideForm,
+.split > * {
+  min-width: 0;
+}
+.skip {
+  position: absolute;
+  left: -9999px;
+}
+.skip:focus {
+  position: fixed;
+  left: 12px;
+  top: 12px;
+  z-index: 10;
+  padding: 12px 20px;
+  background: #fffaf0;
+}

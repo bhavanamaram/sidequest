@@ -101,10 +101,17 @@ let state = {
     budget: 10,
     time: 30,
     hat: "",
-    ...JSON.parse(localStorage.getItem(key) || "{}"),
+    ...readJournal(key),
   },
   filter = "All",
   near = null;
+function readJournal(id) {
+  try {
+    return JSON.parse(localStorage.getItem(id) || "{}");
+  } catch {
+    return {};
+  }
+}
 function save(diff) {
   const next = { ...state, ...diff };
   localStorage.setItem(key, JSON.stringify(next));
@@ -200,12 +207,53 @@ const treasures = [
     '<path fill="none" d="M7 33L52 2L93 32"/><circle cx="52" cy="3" r="4" fill="#ffd663"/><path fill="#fff9e6" d="M20 29L15 5l48-3 3 27Z"/><path fill="#aaca87" d="M22 20l9-9 9 6 15-8 2 10Z"/><rect x="5" y="23" width="91" height="54" rx="9" fill="#f799b6"/><path d="M6 39h89" fill="none"/><circle cx="33" cy="51" r="17" fill="#fff6d4"/><circle cx="69" cy="51" r="17" fill="#fff6d4"/><circle cx="33" cy="51" r="10" fill="#759ec1"/><circle cx="69" cy="51" r="10" fill="#759ec1"/><path stroke="white" d="M29 47l3-1m33 1 3-1"/>',
   ],
 ];
+treasures.push(
+  [
+    "City pennant",
+    "Explore two neighborhoods in one week",
+    334,
+    189,
+    74,
+    50,
+    '<path d="M5 45V4l64 11-64 18" fill="#ffda70"/><path d="M15 12l9 7-10 7" fill="none"/>',
+  ],
+  [
+    "Streak star",
+    "Stamp three days in a row",
+    413,
+    199,
+    44,
+    44,
+    '<path fill="#f89ab3" d="M22 2l6 13 14 1-11 10 4 15-13-8-13 8 4-15L2 16l14-1Z"/>',
+  ],
+  [
+    seasons[seasonFor(today())] + " garland",
+    "Earn a stamp this season",
+    70,
+    200,
+    184,
+    46,
+    '<path d="M2 4Q92 52 182 4" fill="none"/>' +
+      Array.from(
+        { length: 7 },
+        (_, j) =>
+          '<circle cx="' +
+          (14 + j * 26) +
+          '" cy="' +
+          (30 - 2.1 * (j - 3) ** 2) +
+          '" r="8" fill="' +
+          ["#fffaf0", "#ffbfd4", "#ffda70", "#e89552"][seasonFor(today())] +
+          '"/>',
+      ).join(""),
+  ],
+);
 function awards() {
   return [
     state.log.length > 0,
     new Set(state.log.map((e) => places[e.i][0])).size >= 2,
     state.log.length >= 3,
     !!state.twinLens,
+    ...extras(),
   ];
 }
 function roomArt() {
@@ -227,7 +275,9 @@ function decorate() {
   show(
     "<h2>Room treasures</h2><p>" +
       earned.filter(Boolean).length +
-      " of 4 collected · Tap a treasure to put it out or tuck it away.</p>" +
+      " of " +
+      treasures.length +
+      " collected · Tap a treasure to put it out or tuck it away.</p>" +
       treasures
         .map(([label, hint, , , w, h, art], i) => {
           const visible = !state.tucked?.includes(i);
@@ -269,7 +319,9 @@ function greetPip(b) {
   clearTimeout(b.rest);
   b.rest = setTimeout(() => {
     b.className = "pip";
-    bubble.textContent = finished() ? "We did it!" : "Hi, I’m Pip!";
+    bubble.textContent = finished()
+      ? "We did it!"
+      : "Hi, I’m " + (state.buddy || "Pip") + "!";
   }, 1800);
 }
 
@@ -308,8 +360,10 @@ function scene() {
           '%"></button>',
       )
       .join("") +
-    '<button class="pip" data-do="greet" aria-label="Say hello to Pip"><span aria-live="polite">' +
-    (finished() ? "We did it!" : "Hi, I’m Pip!") +
+    '<button class="pip" data-do="greet" aria-label="Say hello to ' +
+    companion() +
+    '"><span aria-live="polite">' +
+    (finished() ? "We did it!" : "Hi, I’m " + companion() + "!") +
     '</span><img src="pip.svg" alt=""><b>' +
     state.hat +
     "</b></button></div>"
@@ -325,14 +379,16 @@ function facts(i, extra = null) {
     esc(extra?.name || p) +
     "</small><h2>" +
     (extra
-      ? extra.ai
-        ? esc(extra.title || "Through the lens")
-        : [
-            "Spot the difference",
-            "Listen closely",
-            "Frame the sky",
-            "Invent a flavor",
-          ][m]
+      ? extra.title
+        ? esc(extra.title)
+        : extra.ai
+          ? esc(extra.title || "Through the lens")
+          : [
+              "Spot the difference",
+              "Listen closely",
+              "Frame the sky",
+              "Invent a flavor",
+            ][m]
       : t) +
     "</h2><p>" +
     esc(extra?.task || d) +
@@ -387,7 +443,7 @@ function ticket() {
     " min · $" +
     state.budget +
     " cap</button><span>On foot</span></div>" +
-    btn("Pip’s daily pick ↗", "random") +
+    btn(companion() + "’s daily pick ↗", "random") +
     "</div>"
   );
 }
@@ -450,6 +506,7 @@ function render() {
       ([k, t]) =>
         '<a class="' +
         (page === k ? "active" : "") +
+        (page === k ? '" aria-current="page' : "") +
         '" href="#' +
         k +
         '">' +
@@ -457,9 +514,12 @@ function render() {
         "</a>",
     )
     .join("");
-  let title = state.nickname ? esc(state.nickname) + "’s room" : "Pip’s room",
+  let title = state.nickname
+      ? esc(state.nickname) + "’s room"
+      : companion() + "’s room",
     sub = "Tap a + to look around, or pick a mood to find an outing.",
     content = '<div class="layout">' + scene() + ticket() + "</div>";
+  if (page === "home") content = fieldGuide(content);
   if (page === "explore") {
     title = "Around Berkeley";
     sub = "Pick a place to make it today’s adventure.";
@@ -479,6 +539,7 @@ function render() {
       ids.sort((a, b) => distance(a) - distance(b));
     }
     content =
+      mapPage() +
       '<div class="choices">' +
       ["All", ...moods, "Saved"]
         .map((f) => btn(f, "filter" + f, f === filter ? "on" : ""))
@@ -498,10 +559,10 @@ function render() {
         ? esc(syncLabel) + action("Refresh", "refresh")
         : "Private on this device");
     content = state.log.length
-      ? '<div class="grid">' +
-        state.log.map((e) => logItem(e)).join("") +
-        "</div>"
-      : '<div class="card wide"><img src="pip.svg" alt="Pip"><h2>One outing away</h2><p>Finish a quest to earn your first stamp and unlock a new look for Pip.</p>' +
+      ? scrapbook()
+      : '<div class="card wide"><img src="pip.svg" alt="Pip"><h2>One outing away</h2><p>Finish a quest to earn your first stamp and unlock a new look for ' +
+        companion() +
+        ".</p>" +
         btn("Choose a mood", "home") +
         "</div>";
   }
@@ -542,6 +603,10 @@ const modal = $("dialog");
 function show(html) {
   $("section").innerHTML = html;
   if (!modal.open) modal.showModal();
+  modal.scrollTop = 0;
+  modal.setAttribute("aria-label", $("section h2")?.textContent || "Sidequest");
+  if (document.activeElement && !modal.contains(document.activeElement))
+    $(".close").focus();
 }
 function preview(i, extra = null) {
   draft = extra;
@@ -646,7 +711,7 @@ function recap() {
             : "A new memory from " + places[i][1] + ".") +
           "</p>" +
           (prize ? btn("See room treasures", "decorate") : "") +
-          btn("Open Pip’s closet", "closet") +
+          btn("Open " + companion() + "’s closet", "closet") +
           btn("See passport", "passport", "quiet"),
       );
     } catch {
@@ -666,6 +731,15 @@ document.onclick = async (e) => {
   if (a.startsWith("stops")) return stops(i);
   if (a.startsWith("remix")) return remix(i);
   if (a.startsWith("original")) return preview(i);
+  if (a === "skipContent") return $("main").focus();
+  if (a === "setup") return setup();
+  if (a === "skipIntro") {
+    save({ welcomed: true });
+    return render();
+  }
+  if (a === "weekend" || a === "secret") return special(a === "weekend");
+  if (a === "collage") return collage(b);
+  if (a.startsWith("pin")) return preview(i);
   if (a === "account") return profile();
   if (a === "settings") return prefs();
   if (a === "reset") {
@@ -681,6 +755,8 @@ document.onclick = async (e) => {
       near = null;
       return render();
     }
+    if (!navigator.geolocation)
+      return show("<p>Location unavailable. Browse the map instead.</p>");
     navigator.geolocation.getCurrentPosition(
       (p) => {
         near = p.coords;
@@ -698,7 +774,7 @@ document.onclick = async (e) => {
       .map((_, n) => n)
       .filter((n) => eligible(n) && (a === "random" || places[n][0] === i));
     if (!pool.length) return prefs();
-    preview(dailyPick(pool));
+    suggest(pool);
   }
   if (a.startsWith("view")) preview(i);
   if (a.startsWith("choose")) {
@@ -725,7 +801,7 @@ document.onclick = async (e) => {
       "_blank",
       "noopener",
     );
-  if (a === "map") go("explore");
+  if (a === "map") return go("explore");
   if (a === "finish") recap();
   if (a.startsWith("memory")) {
     const events = state.log.filter((e) => places[e.i][0] === i);
@@ -742,7 +818,7 @@ document.onclick = async (e) => {
   }
   if (a === "greet") return greetPip(b);
   if (a === "decorate") return decorate();
-  if (/^decor[0-3]$/.test(a) && awards()[i]) {
+  if (/^decor[0-6]$/.test(a) && awards()[i]) {
     const tucked = new Set(state.tucked || []);
     if (tucked.has(i)) tucked.delete(i);
     else tucked.add(i);
@@ -752,7 +828,9 @@ document.onclick = async (e) => {
   }
   if (a === "closet") {
     show(
-      '<h2>Pip’s closet</h2><img class="mini" src="pip.svg" alt="Pip"><p>Finish a mood’s quest to unlock its accessory.</p><div class="choices">' +
+      "<h2>" +
+        companion() +
+        '’s closet</h2><img class="mini" src="pip.svg" alt="Pip"><p>Finish a mood’s quest to unlock its accessory.</p><div class="choices">' +
         btn("Room treasures", "decorate", "") +
         btn("No hat", "hat4", "") +
         moods

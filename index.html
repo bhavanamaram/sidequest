@@ -7,29 +7,32 @@
     <meta name="theme-color" content="#fff9ec" />
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon.png" />
-    <link rel="stylesheet" href="style.css?v=8" />
+    <link rel="stylesheet" href="style.css?v=9" />
+    <link rel="stylesheet" href="guide.css?v=9" />
   </head>
   <body>
+    <button class="skip" id="skipContent">Skip to content</button>
     <header>
       <a href="#home" class="brand"><img src="icon.png" alt="" />sidequest</a>
-      <nav></nav>
+      <nav aria-label="Main"></nav>
       <div class="row">
         <button id="settings" aria-label="Quest preferences">
           Berkeley, CA ⌄</button
         ><button class="pill" id="account">Profile</button>
       </div>
     </header>
-    <main></main>
+    <main id="main" tabindex="-1"></main>
     <dialog>
       <button class="close" aria-label="Close">×</button>
       <section></section>
     </dialog>
     <script src="config.js"></script>
     <script src="supabase.js"></script>
-    <script src="field.js?v=8"></script>
-    <script src="app.js?v=8"></script>
-    <script src="duets.js?v=8"></script>
-    <script src="circle.js?v=8"></script>
-    <script src="account.js?v=8"></script>
+    <script src="field.js?v=9"></script>
+    <script src="guide.js?v=9"></script>
+    <script src="app.js?v=9"></script>
+    <script src="duets.js?v=9"></script>
+    <script src="circle.js?v=9"></script>
+    <script src="account.js?v=9"></script>
   </body>
 </html>

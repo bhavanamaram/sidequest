@@ -1,46 +1,93 @@
 # Sidequest Berkeley
 
-Find a small outing within your spending cap, record what you saw, and swap discoveries with friends. The project includes a native Expo client, a Supabase backend, and a standalone Berkeley field guide.
+A field guide for the fifteen minutes between classes. Find a painted letter on Telegraph, listen for three sounds beside the creek, or frame the Campanile twice in one photo.
 
-## Native iOS and Android
+**[Open Sidequest](https://bhavanamaram.github.io/sidequest/) · [Watch the 18-second tour](https://bhavanamaram.github.io/sidequest/tour.mp4) · [Explore the map](https://bhavanamaram.github.io/sidequest/#explore)**
 
-From a computer with Node 20.19.4+ and npm, install the native dependencies:
+![An illustrated Berkeley map showing three collected stamps and progress by neighborhood](preview-map.jpg)
 
-```sh
-cd native
-npm install
-cp .env.example .env
+## A first outing
+
+1. Meet Pip in **Room**. Set a spending cap, time on site, interests and a radius. Returning visitors can choose **Personalize**.
+2. Pick a prompt or follow the little envelope on the map. Distance is measured in a straight line from downtown Berkeley or a location you choose to share with your browser.
+3. Finish the outing with a note or photo. The daily stamp changes the map and your room. Two neighborhoods in one Monday–Sunday week earn a pennant. A three-day streak earns a star.
+4. In **Passport**, choose a month and preview a JPEG collage. Notes stay out of the export.
+
+| Room | Personalization |
+| --- | --- |
+| ![Pip in a decorated room](preview-room.jpg) | ![Interests, budget and distance options](preview-intro.jpg) |
+| **Quest preview** | **Passport** |
+| ![North Shattuck outing](preview-quest.jpg) | ![Scrapbook with sample stamps](preview-passport.jpg) |
+
+The walkthrough and screenshots use a local sample journal.
+
+## Double take
+
+Two friends get one prompt. Each takes a photo independently. The pair unlocks when both submissions arrive. This bonus game leaves the daily streak alone.
+
+```mermaid
+sequenceDiagram
+  participant A as Friend A
+  participant DB as Postgres
+  participant B as Friend B
+  A->>DB: Invite a mutual friend
+  B->>DB: Accept and submit
+  A->>DB: Request reveal
+  DB-->>A: Locked
+  A->>DB: Submit
+  B->>DB: Request reveal
+  DB-->>B: Both photos
 ```
 
-Create a Supabase project with email/password authentication enabled. From the repository root, use the Supabase CLI to link the project and apply the database migration:
+The client has no direct read grant on the paired-photo table. The database locks the row, verifies membership, prevents replacement and checks both submissions before returning either image. Removing a friendship deletes that pair’s Double take history. The regular feed shows only explicitly shared stamps to mutual friends, including friends added later.
 
-```sh
-supabase init
-supabase link --project-ref YOUR_PROJECT_REF
-supabase db push
-supabase secrets set GOOGLE_PLACES_KEY=YOUR_PLACES_KEY OPENAI_API_KEY=YOUR_OPENAI_KEY
-supabase functions deploy mission
+## Architecture
+
+```mermaid
+flowchart LR
+  Web[Static website] --> Local[Browser journal and preferences]
+  Web --> Guide[Quest selection and SVG map]
+  Guide --> Weather[Open-Meteo]
+  Guide --> City[Berkeley open data]
+  Web --> Worker[Optional local photo prompt model]
+  Web --> Auth[Supabase Auth]
+  Auth --> DB[Postgres policies and functions]
 ```
 
-Use a Google Cloud key with Places API (New) and billing enabled. Restrict it to that API. The mission function queries current nearby place records and excludes places explicitly reported closed. The model selects from those records and writes a mission. Time and budget are user allowances, not verified trip estimates. Provider usage can incur charges.
+- **app.js / guide.js** handle routes, room artwork, progress, onboarding and Canvas exports. The illustrated map groups eight curated quest anchors into five areas. Percentages reflect those anchors, not all businesses in Berkeley.
+- **field.js / prompt.js** fetch optional stops and compose photo challenges. The small model runs in a worker and scores a limited set of subjects and compositions. On supported browsers the built-in language model can write a prompt directly. First use of the worker can download roughly 100 MB.
+- **account.js / circle.js / duets.js** handle email sign-in, private stamps, friend requests and paired submissions. Refresh Friends to check for updates.
+- **sw.js** caches the website shell for repeat visits. Live listings, weather and account sync require connectivity.
 
-In native/.env, set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to the project's URL and public anon key. Keep the AI and Places keys in function secrets. Use a Supabase project configured for the JWT verification mode supported by your deployed function.
+## Run locally
 
-Run npm start from native, then open a compatible Expo SDK 54 development client. For local native builds use npm run ios with full Xcode installed, or npm run android with Android Studio and an emulator or attached device.
+From the repository root with Python 3 and Node 20 or newer, run
 
-Create an account, confirm the email if prompted, and pick a handle. Draw a mission under Today. The app requests foreground location and falls back to downtown Berkeley when permission is declined. Record a private note or add a photo and choose the Friends audience. Connect two accounts by handle and accept the request to see shared recaps. Pull fresh results with Refresh feed.
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
 
-## Browser field guide
+Open [the local website](http://127.0.0.1:8000). No build step is required. The checked-in config connects to the hosted project. For isolated guest development, set both values in config.js to empty strings before opening the site.
 
-Open index.html in a browser, or run python3 -m http.server 8000 at the repository root and visit http://localhost:8000. Today, Explore, Friends, Journal, and Profile have distinct routes. This edition uses six illustrated Berkeley outings and local storage, and works without service accounts. The native client handles cloud missions and the account-based feed.
+### Set up an independent backend
 
-## Source layout
+1. Create a fresh Supabase project. Run [the web baseline](001_sidequest_web.sql) followed by [Double take](002_double_take.sql) in the SQL editor. These files are for a new database. The hosted project already has this schema.
+2. Enable email links and configure the site URL and allowed redirects for the deployed path and local development.
+3. Set the project URL and browser publishable key in config.js. Keep privileged keys out of the client.
+4. Serve the root over HTTPS for location and offline support. The older Expo client and its supabase directory use a separate schema.
 
-- native/ — Expo app and mobile configuration
-- supabase/migrations/ — profiles, friend requests, recaps, private photo storage and access policies
-- supabase/functions/mission/ — authenticated live venue lookup and AI generation
-- index.html, style.css, places.js, art.js, app.js — local field guide
+### Checks
 
-## Release status
+```sh
+node test.cjs
+```
 
-The native source and backend require configuration and device testing before distribution. No store binaries or hosted backend are included.
+The Node suite runs the website scripts with simulated storage and account responses. It covers account separation, escaping, recommendations, friendship states, map completion, calendar boundaries and rewards. Run [the transaction-based privacy checks](privacy-test.sql) in an isolated test database after both migrations. The script rolls back its test records.
+
+For a live smoke test use two independent browser profiles and two authorized inboxes. Verify email links, exchange friend codes, confirm a private stamp stays hidden, share it, then test the paired reveal before and after the second submission.
+
+## Data and limits
+
+[Berkeley park boundaries](https://data.cityofberkeley.info/resource/ixpz-824i.json) and [food inspection records](https://data.cityofberkeley.info/resource/izax-e46a.json) provide suggestions. Check opening hours, access and prices locally. Citywide [Open-Meteo](https://open-meteo.com/) conditions favor shorter stops during rain, heat or strong wind. Exact location stays in browser memory for local distance calculations.
+
+Guest entries, preferences and bookmarks stay in browser storage. Signed-in stamps also sync to Postgres. Cached journals can persist on shared devices after sign-out. Photos are compressed before saving and browser storage limits still apply. The calendar follows the device’s local date.

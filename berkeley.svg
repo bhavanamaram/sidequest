@@ -1,0 +1,14 @@
+<svg viewBox="0 0 720 500" xmlns="http://www.w3.org/2000/svg">
+<defs><pattern id="blocks" width="63" height="50" patternUnits="userSpaceOnUse" patternTransform="rotate(-10)"><rect width="63" height="50" fill="#fff0c7"/><rect x="3" y="3" width="57" height="44" rx="7" fill="#f3ce9f" stroke="#eab982"/></pattern>
+<g id="oak" stroke="#42352c" stroke-width="2.5"><path d="M0 5v21"/><path d="M-10 10q-13-3-7-16-2-17 12-15 12-14 19 6 17 7 6 22-9 9-19 2z" fill="#88b784"/></g></defs>
+<rect width="720" height="500" fill="url(#blocks)"/>
+<path fill="#acc8ea" stroke="#384444" stroke-width="3" d="M0 0H100L139 158L89 180L74 153L94 126L63 90L14 105L31 205L100 216L144 191L156 228L113 244L119 267L163 256L206 500H0"/>
+<path d="M8 59q8 8 16 0t16 0m-6 195q8 8 16 0t16 0m-21 72q8 8 16 0t16 0m8 102q8 8 16 0t16 0" fill="none" stroke="#6287ae" stroke-width="4"/>
+<path fill="#bcd99b" d="M0 100L65 86L96 121L73 156L90 179L34 204ZM114 318L153 308L195 460L146 471ZM360 0L390 95L520 112L570 0ZM489 226Q615 89 720 134V302L537 319Z"/>
+<path d="M173 500L91 0M130 198L720 74M178 390L720 264M274 500L194 0M499 500L361 0M161 309L576 217M482 500L540 295" stroke="#fff9e9" stroke-width="14" fill="none"/>
+<path d="M720 0V156Q659 161 616 91T496 0" fill="#89b886"/>
+<g fill="#fff8da" stroke="#453831" stroke-width="3"><path d="M553 242L558 142L573 108L588 142L594 242Z"/><circle cx="573" cy="161" r="10"/><path d="M572 155v7h7M560 143h27M563 181v50M574 181v50M585 181v50"/>
+<path d="M63 365h46l-10 12H71zM84 358v-40l-18 40z" fill="#fff5cb"/>
+<path d="M267 180v-39h63v39z"/><path fill="#ff9da6" d="M258 141l22-25h36l23 25z"/><path d="M293 180v-24h12v24"/></g>
+<use href="#oak" x="653" y="64"/><use href="#oak" x="690" y="90"/><use href="#oak" x="520" y="248"/><use href="#oak" x="490" y="47"/><use href="#oak" x="295" y="382"/><use href="#oak" x="337" y="398"/><use href="#oak" x="358" y="368"/>
+<g font-family="Arial" font-weight="bold" font-size="15" fill="#453831" letter-spacing="2"><text x="241" y="61">BERKELEY</text><text x="546" y="277">CAMPUS</text><text transform="translate(45 478) rotate(-90)">THE BAY</text></g></svg>
