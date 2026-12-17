@@ -1,4 +1,4 @@
-const name = "sidequest-berkeley-v4";
+const name = "sidequest-berkeley-v5";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -6,14 +6,14 @@ self.addEventListener("install", (e) =>
       .then((c) =>
         c.addAll([
           "./",
-          "./field.js?v=4",
+          "./field.js?v=5",
           "./prompt.js?v=4",
-          "./app.js?v=4",
+          "./app.js?v=5",
           "./config.js",
           "./supabase.js",
-          "./account.js?v=4",
-          "./circle.js?v=4",
-          "./style.css?v=4",
+          "./account.js?v=5",
+          "./circle.js?v=5",
+          "./style.css?v=5",
           "./room.svg",
           "./pip.svg",
           "./icon.png",

@@ -515,16 +515,182 @@ a:focus-visible {
     display: none;
   }
 }
-.exchange {background:#bcd4fa url("pip.svg") no-repeat right 7% center / min(24%,175px); padding-right:30%; gap:12px; display:block}
-.exchange h2, .exchange p, .exchange input {margin:0 0 12px}
-.exchange input {max-width:420px;display:block}
-.exchange .pill, .pal .pill {margin-right:8px}
-.exchange form {margin:18px 0 10px;max-width:420px}
-.pal {margin:12px 0; flex-flow:row wrap;align-items:center;background:#ffda70}
-.card {overflow-wrap:anywhere;min-width:0}
-@media(max-width:620px){.exchange{padding:19px;background-size:54px;background-position:right 15px top 12px}.exchange h2{padding-right:55px;min-height:46px}.exchange input{font-size:16px}}
-.field{margin:16px 0}
-.field .pill{margin:3px}
-.stop{display:block;width:100%;padding:12px;text-align:left;background:#c4d89c;border-radius:16px;margin:6px 0;font-size:14px}
-.stop:nth-child(odd){background:#ffda70}
-#fieldPanel:not(:empty){margin:12px 0;line-height:1.4}
+.exchange {
+  background: #bcd4fa url("pip.svg") no-repeat right 7% center / min(24%, 175px);
+  padding-right: 30%;
+  gap: 12px;
+  display: block;
+}
+.exchange h2,
+.exchange p,
+.exchange input {
+  margin: 0 0 12px;
+}
+.exchange input {
+  max-width: 420px;
+  display: block;
+}
+.exchange .pill,
+.pal .pill {
+  margin-right: 8px;
+}
+.exchange form {
+  margin: 18px 0 10px;
+  max-width: 420px;
+}
+.pal {
+  margin: 12px 0;
+  flex-flow: row wrap;
+  align-items: center;
+  background: #ffda70;
+}
+.card {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-width: 620px) {
+  .exchange {
+    padding: 19px;
+    background-size: 54px;
+    background-position: right 15px top 12px;
+  }
+  .exchange h2 {
+    padding-right: 55px;
+    min-height: 46px;
+  }
+  .exchange input {
+    font-size: 16px;
+  }
+}
+.field {
+  margin: 16px 0;
+}
+.field .pill {
+  margin: 3px;
+}
+.stop {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  text-align: left;
+  background: #c4d89c;
+  border-radius: 16px;
+  margin: 6px 0;
+  font-size: 14px;
+}
+.stop:nth-child(odd) {
+  background: #ffda70;
+}
+#fieldPanel:not(:empty) {
+  margin: 12px 0;
+  line-height: 1.4;
+}
+dialog:has(.questSlip) {
+  padding: 0;
+  max-height: 90dvh;
+}
+dialog:has(.questSlip) .close {
+  z-index: 1;
+  top: 7px;
+  right: 8px;
+  width: 42px;
+  height: 42px;
+}
+.questSlip {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 0 22px 12px;
+}
+.questStory {
+  background: var(--paper);
+  margin: 0 -22px;
+  padding: 24px 24px 20px;
+  border-bottom: 2px dashed #24201f55;
+  position: relative;
+  display: grid;
+  gap: 13px;
+}
+.questStory img {
+  width: 48px;
+  height: 48px;
+  position: absolute;
+  bottom: 8px;
+  right: 18px;
+  transform: rotate(9deg);
+}
+.questStory small {
+  padding-right: 32px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.questStory h2,
+.ticket h2 {
+  font-size: clamp(27px, 7vw, 34px);
+  line-height: 1.09;
+  letter-spacing: -0.025em;
+  font-weight: 680;
+  padding: 0;
+  text-wrap: balance;
+}
+.questStory p {
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.questStory strong {
+  font-size: 14px;
+  padding-right: 54px;
+  min-height: 24px;
+}
+.questSlip .field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.questSlip .field > .pill {
+  font-size: 14px;
+  margin: 0;
+  padding: 0 12px;
+  min-height: 42px;
+}
+.questSlip .field > .quiet {
+  margin-left: auto;
+  font-size: 14px;
+  min-height: 42px;
+}
+.questSlip #fieldPanel {
+  flex-basis: 100%;
+  font-size: 14px;
+}
+.questSlip #fieldPanel:empty {
+  display: none;
+}
+.questLinks {
+  display: flex;
+  justify-content: space-around;
+  margin-top: -9px;
+}
+.questLinks button {
+  font-size: 14px;
+  text-decoration: none;
+  min-height: 42px;
+}
+.questSlip button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 390px) {
+  .questSlip .field > .pill {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  .questSlip {
+    padding-inline: 15px;
+  }
+  .questStory {
+    margin-inline: -15px;
+    padding-inline: 18px;
+  }
+}

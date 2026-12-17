@@ -12,9 +12,9 @@ function destination(i) {
 function fieldActions(i) {
   return (
     '<div class="field">' +
-    btn("Find a Berkeley stop", "stops" + i, "pill") +
-    btn("Remix with AI", "remix" + i, "pill") +
-    (draft ? btn("Original quest", "original" + i, "quiet") : "") +
+    btn("Change spot", "stops" + i, "pill") +
+    btn("Try a twist", "remix" + i, "pill") +
+    (draft ? btn("Reset", "original" + i, "quiet") : "") +
     '<div id="fieldPanel" aria-live="polite"></div></div>'
   );
 }
@@ -133,7 +133,7 @@ async function stops(i) {
 function remix(i) {
   const panel = $("#fieldPanel");
   panel.innerHTML =
-    '<p>Generate a photo challenge on this device. First use may download about 100 MB from Hugging Face and jsDelivr. Your photos and journal stay out of the prompt.</p><button class="pill" id="generate">Generate a challenge</button>';
+    '<p>Turn this stop into a photo hunt. The first time, your device may download about 100 MB. Your photos and notes stay private.</p><button class="pill" id="generate">Deal me a photo hunt</button>';
   $("#generate").onclick = async () => {
     if (generating) {
       panel.textContent =
@@ -144,10 +144,11 @@ function remix(i) {
     const mood = moods[places[i][0]],
       name = draft?.name || places[i][1],
       base = draft;
-    panel.textContent = "Preparing the model…";
+    panel.textContent = "Picking a twist…";
     let session;
     try {
-      let task;
+      let task,
+        title = "Through the lens";
       if (
         window.LanguageModel &&
         (await LanguageModel.availability()) === "available"
@@ -190,6 +191,13 @@ function remix(i) {
           };
           w.postMessage({ name, mood });
         });
+        title =
+          {
+            contrast: "Light meets dark",
+            scale: "Big, then tiny",
+            framing: "Frame within a frame",
+            symmetry: "Mirror hunt",
+          }[concept.technique] || "Two angles";
         const ending = {
           contrast:
             "Put the brightest and darkest parts side by side in one shot.",
@@ -197,7 +205,7 @@ function remix(i) {
             "Take a close-up, then step back until the same detail is tiny.",
           framing: "Use an opening between two objects as the frame.",
           symmetry:
-            "Turn your phone until the left and right halves almost mirror each other.",
+            "Line up a shot where the two halves look like mirror images.",
         };
         task =
           "Look for " +
@@ -207,7 +215,7 @@ function remix(i) {
             "Photograph the same detail from two different angles.");
       }
       if (!panel.isConnected || !modal.open) return;
-      preview(i, { ...base, name, task, ai: true });
+      preview(i, { ...base, name, task, title, ai: true });
     } catch {
       panel.textContent =
         "The model couldn’t generate a challenge here. Try again on Wi-Fi or keep the original quest.";

@@ -200,8 +200,13 @@ function facts(i, extra = null) {
     "</small><h2>" +
     (extra
       ? extra.ai
-        ? "Pip’s AI photo challenge"
-        : "A stop along the way"
+        ? esc(extra.title || "Through the lens")
+        : [
+            "Spot the difference",
+            "Listen closely",
+            "Frame the sky",
+            "Invent a flavor",
+          ][m]
       : t) +
     "</h2><p>" +
     esc(extra?.task || d) +
@@ -415,19 +420,25 @@ function show(html) {
 function preview(i, extra = null) {
   draft = extra;
   show(
-    facts(i, draft) +
+    '<div class="questSlip" style="--paper:' +
+      colors[places[i][0]] +
+      '"><div class="questStory"><img src="pip.svg" alt="">' +
+      facts(i, draft) +
+      "</div>" +
       (!finished() && eligible(i) ? fieldActions(i) : "") +
-      btn("Open directions ↗", "routeTo" + i, "quiet") +
       (finished()
         ? "<p>Today is complete. Save this one for later.</p>"
         : eligible(i)
-          ? btn("Make this today’s quest", "choose" + i)
+          ? btn("Start quest →", "choose" + i)
           : btn("Edit time or budget", "settings")) +
+      '<div class="questLinks">' +
+      btn("Directions ↗", "routeTo" + i, "quiet") +
       btn(
-        state.saved.includes(i) ? "Remove bookmark" : "Save for later",
+        state.saved.includes(i) ? "Unsave" : "Save for later",
         "mark" + i,
         "quiet",
-      ),
+      ) +
+      "</div></div>",
   );
 }
 function go(page) {
