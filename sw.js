@@ -1,0 +1,27 @@
+const name = "sidequest-berkeley-v1";
+self.addEventListener("install", (e) =>
+  e.waitUntil(
+    caches
+      .open(name)
+      .then((c) =>
+        c.addAll([
+          "./",
+          "./app.js",
+          "./style.css",
+          "./room.svg",
+          "./pip.svg",
+          "./icon.png",
+          "./large.png",
+          "./manifest.webmanifest",
+          "./sans.ttf",
+        ]),
+      ),
+  ),
+);
+self.addEventListener("fetch", (e) => {
+  if (
+    e.request.method === "GET" &&
+    new URL(e.request.url).origin === location.origin
+  )
+    e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+});

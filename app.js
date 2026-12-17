@@ -1,40 +1,621 @@
-const $=s=>document.querySelector(s);
-const day=(d=new Date())=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
-const st=Object.assign({budget:0,log:{},saved:[]},JSON.parse(localStorage.getItem('berkeleyQuest')||'{}'));
-const tabs=['Today','Explore','Friends','Journal','Profile'], icons=['☀','⌖','♧','▤','◎'];
-const safe=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let filter='All',coords;
-function save(){localStorage.setItem('berkeleyQuest',JSON.stringify(st))}
-function pool(){const ids=quests.map((_,i)=>i).filter(i=>quests[i][3]<=st.budget);if(!coords)return ids;const dist=i=>(quests[i][5]-coords.latitude)**2+(.79*(quests[i][6]-coords.longitude))**2;return ids.sort((a,b)=>dist(a)-dist(b)).slice(0,3)}
-function current(){const ids=pool();if(st.date!==day()||!ids.includes(st.pick)){st.pick=ids[Number(day().replaceAll('-',''))%ids.length];st.date=day();save()}return st.log[day()]?.id??st.pick}
-function streak(){let d=new Date(),n=0;if(!st.log[day(d)])d.setDate(d.getDate()-1);while(st.log[day(d)]){n++;d.setDate(d.getDate()-1)}return n}
-const tile=i=>'<a class="tile" href="#quest/'+i+'">'+poster(i)+'<div><small>'+quests[i][4]+' MIN · '+(quests[i][3]?'FOOD':'FREE')+'</small><h3>'+quests[i][0]+'</h3></div></a>';
-function hero(i,actions){const q=quests[i];return '<section class="hero"><div class="copy"><small>'+q[1].toUpperCase()+'</small><h2>'+q[0]+'.</h2><p>'+q[2]+'</p><div class="stats"><span>'+q[4]+' minutes</span><span>'+(q[3]?'Check menu price':'Free outing')+'</span></div>'+actions+'</div><div class="visual">'+poster(i)+'</div></section>'}
-const button=(label,action,primary=false)=>'<button data-action="'+action+'" class="'+(primary?'primary':'')+'">'+label+'</button>';
-function render(){
- const [page,arg]=(location.hash.slice(1)||'today').split('/'),id=current(),done=st.log[day()], detail=Number(arg),q=quests[detail];
- const active=({quest:'explore',recap:'today'})[page]||page;
- $('nav').innerHTML=tabs.map((t,i)=>'<a href="#'+t.toLowerCase()+'" '+(active===t.toLowerCase()?'aria-current="page"':'')+'><b>'+icons[i]+'</b>'+t+'</a>').join('');
- const title=(k,t)=>'<p class="eyebrow">'+k+'</p><h1>'+t+'</h1>';
- let html='';
- switch(page){
- case 'explore':{const list=quests.map((_,i)=>i).filter(i=>filter==='All'||(filter==='Saved'?st.saved.includes(i):quests[i][3]===0));html=title('Berkeley field guide','Explore the city.')+'<div class="filters">'+['All','Free','Saved'].map(f=>'<button data-filter="'+f+'" aria-pressed="'+(f===filter)+'">'+f+'</button>').join(' ')+'</div><div class="grid">'+(list.map(tile).join('')||'<p>Save a quest to find it here.</p>')+'</div>';break}
- case 'quest':if(!q){location.hash='explore';return}html=title('Field guide / Berkeley','Quest details.')+hero(detail,'<div>'+button(st.saved.includes(detail)?'Unsave':'Save idea','save')+' <a class="btn" target="_blank" rel="noopener" href="https://maps.google.com/?q='+q[5]+','+q[6]+'">Map ↗</a></div>');break;
- case 'recap':html=title(quests[id][1],'Record the day.')+'<form class="paper" id="entry"><h3>'+quests[id][0]+'</h3><p><label>FIELD NOTE<textarea id="note" maxlength="500" placeholder="What caught your eye?"></textarea></label></p><p><label>OPTIONAL PHOTO<input id="photo" type="file" accept="image/*"></label></p><button class="primary">Finish quest</button></form>';break;
- case 'journal':html=title(streak()+' day streak','Your journal.')+(Object.keys(st.log).length?Object.entries(st.log).reverse().map(([d,e])=>'<article class="paper"><small>'+d+'</small><h3>'+quests[e.id][0]+'</h3><p>'+safe(e.note)+'</p>'+(e.image?.startsWith('data:image/')?'<img alt="Quest photo" src="'+safe(e.image)+'"><p>'+button('Share photo','share/'+d)+'</p>':'')+'</article>').join(''):'<div class="paper"><h3>Your first field note</h3><p>Finish an outing to collect it here. A photo is optional.</p><a class="btn" href="#today">See today’s quest →</a></div>');break;
- case 'profile':html=title('Outing preferences','Your defaults.')+'<section class="panel"><label>DAILY SPENDING CAP <select id="budget">'+[0,5,10,20].map(n=>'<option value="'+n+'" '+(n===st.budget?'selected':'')+'>$'+n+'</option>').join('')+'</select></label>'+button('Use my location','loc')+'<p>'+Object.keys(st.log).length+' completed · '+st.saved.length+' saved · '+streak()+' day streak</p></section>';break;
- case 'friends':html=title('Shared outings','Friends.')+'<div class="paper"><h3>Send a friend your field photo</h3><p>Pick a completed outing in your journal to share its photo. The native app includes accounts and a friends feed.</p><a class="btn" href="#journal">Open journal →</a></div>';break;
- default:html=title(new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}),'Today in Berkeley.')+hero(id,done?'<a class="btn primary" href="#journal">View your field note →</a>':'<div><a class="btn primary" href="#recap">Record this outing →</a> '+(st.skip===day()?'':button('Reroll ↻','reroll'))+'</div>')+'<div class="sectionhead"><h2>Around town</h2><a href="#explore">Explore all ↗</a></div><div class="grid">'+quests.map((_,i)=>i).filter(i=>i!==id).slice(0,3).map(tile).join('')+'</div>'
- }
- $('#view').innerHTML=html;document.title=(page[0].toUpperCase()+page.slice(1))+' · Sidequest';
- if($('#budget'))$('#budget').onchange=e=>{st.budget=+e.target.value;save();render()};
- if($('#entry'))$('#entry').onsubmit=async e=>{e.preventDefault();const entry={id,note:$('#note').value};try{const f=$('#photo').files[0];if(f){const b=await createImageBitmap(f),c=document.createElement('canvas'),s=Math.min(1,700/Math.max(b.width,b.height));c.width=b.width*s;c.height=b.height*s;c.getContext('2d').drawImage(b,0,0,c.width,c.height);entry.image=c.toDataURL('image/jpeg',.7)}if(!st.log[day()]){st.log[day()]=entry;try{save()}catch(err){delete st.log[day()];throw err}}location.hash='journal'}catch{message('Could not save. Try a smaller photo or a text entry.')}};
+const $ = (s) => document.querySelector(s);
+const moods = ["Curious", "Slow", "Creative", "Hungry"],
+  colors = ["#ffbfd4", "#c4d89c", "#bcd4fa", "#ffda70"],
+  faces = ["( o . O )", "( – . – )", "( ^ . ^ )", "( • u • )"];
+const places = [
+  [
+    0,
+    "Telegraph Avenue",
+    "Hunt for hand lettering",
+    "Walk one block and find the painted letter you’d put on a postcard.",
+    15,
+    0,
+    37.866,
+    -122.258,
+  ],
+  [
+    1,
+    "Live Oak Park",
+    "Listen to the creek",
+    "Pause near the water. Find three sounds you missed when you arrived.",
+    15,
+    0,
+    37.882,
+    -122.269,
+  ],
+  [
+    2,
+    "Campanile Esplanade",
+    "Find the tower twice",
+    "Catch the Campanile in a window reflection and frame both towers together.",
+    15,
+    0,
+    37.8721,
+    -122.2578,
+  ],
+  [
+    3,
+    "North Shattuck",
+    "Order by the alphabet",
+    "Look for a snack that starts with your initial. Check the price before ordering or save the idea for later.",
+    15,
+    0,
+    37.88,
+    -122.269,
+  ],
+  [
+    0,
+    "César Chávez Park",
+    "Follow the skyline",
+    "Walk along the shore until two distant landmarks line up. Sketch the view.",
+    30,
+    0,
+    37.872,
+    -122.319,
+  ],
+  [
+    1,
+    "Aquatic Park",
+    "Wait for a ripple",
+    "Watch the lagoon for a minute. Capture the moment a ripple breaks a reflection.",
+    20,
+    0,
+    37.858,
+    -122.299,
+  ],
+  [
+    2,
+    "Downtown Berkeley",
+    "Collect a color",
+    "Pick a color on Shattuck and find it in a sign, a doorway and a piece of clothing.",
+    20,
+    0,
+    37.8715,
+    -122.269,
+  ],
+  [
+    3,
+    "Fourth Street",
+    "Split a sweet",
+    "Find a treat to share with a friend. Check the menu against your cap and swap descriptions if you skip the purchase.",
+    25,
+    5,
+    37.869,
+    -122.301,
+  ],
+];
+const today = (offset = 0) => {
+  let d = new Date();
+  d.setDate(d.getDate() + offset);
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+};
+const key = "pip.berkeley.1";
+let state = {
+    log: [],
+    saved: [],
+    budget: 10,
+    time: 30,
+    hat: "",
+    ...JSON.parse(localStorage.getItem(key) || "{}"),
+  },
+  filter = "All",
+  near = null;
+function save(diff) {
+  const next = { ...state, ...diff };
+  localStorage.setItem(key, JSON.stringify(next));
+  state = next;
 }
-function message(s){$('#notice').textContent=s;setTimeout(()=>{if($('#notice').textContent===s)$('#notice').textContent=''},4000)}
-document.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.filter){filter=b.dataset.filter;render();return}const a=b.dataset.action;if(!a)return;
- if(a==='save'){const i=+location.hash.split('/')[1];st.saved=st.saved.includes(i)?st.saved.filter(v=>v!==i):[...st.saved,i]}
- if(a==='reroll'){const p=pool();st.pick=p[(p.indexOf(current())+1)%p.length];st.skip=day()}
- if(a==='loc'){if(!navigator.geolocation)return message('Location unavailable');navigator.geolocation.getCurrentPosition(p=>{coords=p.coords;st.pick=null;render();message('Using nearby Berkeley spots')},()=>message('Location unavailable'));return}
- if(a.startsWith('share/')){const image=st.log[a.slice(6)]?.image;if(!image)return;try{const file=new File([await(await fetch(image)).blob()],'sidequest.jpg',{type:'image/jpeg'});if(navigator.canShare?.({files:[file]}))await navigator.share({files:[file]});else{const link=document.createElement('a');link.href=image;link.download=file.name;link.click()}}catch{message('Sharing closed')}return}
- save();render()};
-window.onhashchange=()=>{render();window.scrollTo(0,0)};render();
+const esc = (t) =>
+  String(t)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const btn = (t, act, c = "primary") =>
+  '<button class="' + c + '" data-do="' + act + '">' + t + "</button>";
+const route = () => location.hash.slice(1) || "home";
+const finished = () => state.log.find((e) => e.day === today());
+function week() {
+  let n = 0,
+    start = finished() ? 0 : 1;
+  while (state.log.some((e) => e.day === today(-n - start))) n++;
+  return (
+    '<div class="weekbox"><strong>' +
+    n +
+    ' day streak</strong><div class="week">' +
+    Array.from({ length: 7 }, (_, i) => {
+      const d = today(i - 6),
+        done = state.log.some((e) => e.day === d);
+      return (
+        '<span class="' +
+        (done ? "done " : "") +
+        (i === 6 ? "current" : "") +
+        '" title="' +
+        d +
+        '">' +
+        (done
+          ? "✓"
+          : new Date(d + "T12:00:00").toLocaleDateString("en", {
+              weekday: "short",
+            })[0]) +
+        "</span>"
+      );
+    }).join("") +
+    "</div></div>"
+  );
+}
+function scene() {
+  const spots = [
+    ["Postcard", 45, 12, 15, 20, "memory0"],
+    ["Plant", 62, 5, 18, 29, "memory1"],
+    ["Mug", 82, 24, 8, 10, "memory3"],
+    ["Closet", 74, 52, 21, 23, "closet"],
+    ["Passport", 75, 42, 10, 8, "passport"],
+    ["Adventure map", 7, 12, 31, 35, "map"],
+  ];
+  return (
+    '<div class="scene ' +
+    (new Date().getHours() >= 18 ? "evening" : "") +
+    '">' +
+    spots
+      .map(
+        ([name, x, y, w, h, a]) =>
+          '<button class="spot" title="' +
+          name +
+          '" aria-label="' +
+          name +
+          '" data-do="' +
+          a +
+          '" style="left:' +
+          x +
+          "%;top:" +
+          y +
+          "%;width:" +
+          w +
+          "%;height:" +
+          h +
+          '%"></button>',
+      )
+      .join("") +
+    '<button class="pip" data-do="closet"><span>' +
+    (finished() ? "We did it!" : "Hi, I’m Pip!") +
+    '</span><img src="pip.svg" alt="Open Pip’s closet"><b>' +
+    state.hat +
+    "</b></button></div>"
+  );
+}
+function eligible(i) {
+  return places[i][4] <= state.time && places[i][5] <= state.budget;
+}
+function facts(i) {
+  let [m, p, t, d, min, c] = places[i];
+  return (
+    "<small>" +
+    p +
+    "</small><h2>" +
+    t +
+    "</h2><p>" +
+    d +
+    "</p><strong>" +
+    min +
+    " min on site · " +
+    (c ? "Check menu · $" + state.budget + " cap" : "Free") +
+    "</strong>"
+  );
+}
+function ticket() {
+  const e = finished();
+  if (e)
+    return (
+      '<div class="ticket" style="background:' +
+      colors[places[e.i][0]] +
+      '"><small>Today’s souvenir</small><img class="mini" src="pip.svg" alt="Pip"><h2>' +
+      places[e.i][2] +
+      "</h2><p>Stamped in your passport. See you tomorrow!</p>" +
+      btn("Open passport ↗", "passport") +
+      "</div>"
+    );
+  if (state.day === today() && eligibleIndex(state.active))
+    return (
+      '<div class="ticket" style="background:' +
+      colors[places[state.active][0]] +
+      '">' +
+      facts(state.active) +
+      btn("Open directions ↗", "directions" + state.active, "quiet") +
+      btn("Finish outing", "finish") +
+      btn("Change the vibe", "reset", "quiet") +
+      "</div>"
+    );
+  return (
+    '<div class="ticket"><h2>What are we <br><i>feeling today?</i></h2><div class="moods">' +
+    moods
+      .map(
+        (m, i) =>
+          '<button class="mood" style="background:' +
+          colors[i] +
+          '" data-do="mood' +
+          i +
+          '"><b>' +
+          faces[i] +
+          "</b>" +
+          m +
+          "</button>",
+      )
+      .join("") +
+    '</div><div class="row"><button class="quiet" data-do="settings">' +
+    state.time +
+    " min · $" +
+    state.budget +
+    " cap</button><span>On foot</span></div>" +
+    btn("Surprise me  ↗", "random") +
+    "</div>"
+  );
+}
+function eligibleIndex(i) {
+  return !!places[i] && eligible(i);
+}
+const card = (i) =>
+  '<article class="card" style="background:' +
+  colors[places[i][0]] +
+  '">' +
+  facts(i) +
+  '<div class="row">' +
+  btn("View quest", "view" + i, "pill") +
+  btn(state.saved.includes(i) ? "Saved ✓" : "Save", "save" + i, "quiet") +
+  "</div></article>";
+function logItem(e) {
+  return (
+    '<article class="card" style="background:' +
+    colors[places[e.i][0]] +
+    '"><small>' +
+    e.day +
+    " · " +
+    places[e.i][1] +
+    "</small><h3>" +
+    places[e.i][2] +
+    "</h3>" +
+    (e.photo ? '<img src="' + e.photo + '" alt="Outing photo">' : "") +
+    "<p>" +
+    esc(e.note) +
+    "</p>" +
+    btn("Share idea", "invite" + e.i, "pill") +
+    "</article>"
+  );
+}
+function render() {
+  const page = route(),
+    pages = {
+      home: "Room",
+      explore: "Explore",
+      passport: "Passport",
+      friends: "Friends",
+    };
+  $("nav").innerHTML = Object.entries(pages)
+    .map(
+      ([k, t]) =>
+        '<a class="' +
+        (page === k ? "active" : "") +
+        '" href="#' +
+        k +
+        '">' +
+        t +
+        "</a>",
+    )
+    .join("");
+  let title = "Pip’s room",
+    sub = "Tap a + to look around, or pick a mood to find an outing.",
+    content = '<div class="layout">' + scene() + ticket() + "</div>";
+  if (page === "explore") {
+    title = "Around Berkeley";
+    sub = "Pick a place to make it today’s adventure.";
+    let ids = places
+      .map((_, i) => i)
+      .filter((i) =>
+        filter === "Saved"
+          ? state.saved.includes(i)
+          : filter === "All" || moods[places[i][0]] === filter,
+      );
+    if (near) {
+      const distance = (i) =>
+        Math.hypot(
+          places[i][6] - near.latitude,
+          (places[i][7] - near.longitude) * 0.79,
+        );
+      ids.sort((a, b) => distance(a) - distance(b));
+    }
+    content =
+      '<div class="choices">' +
+      ["All", ...moods, "Saved"]
+        .map((f) => btn(f, "filter" + f, f === filter ? "on" : ""))
+        .join("") +
+      btn(near ? "Nearest first ✓" : "Near me", "near", "") +
+      '</div><div class="grid below">' +
+      (ids.map(card).join("") ||
+        "<p>Save an outing in Explore to find it here.</p>") +
+      "</div>";
+  }
+  if (page === "passport") {
+    title = "My passport";
+    sub = state.log.length + " outings · Private on this device";
+    content = state.log.length
+      ? '<div class="grid">' + state.log.map(logItem).join("") + "</div>"
+      : '<div class="card wide"><img src="pip.svg" alt="Pip"><h2>One outing away</h2><p>Finish a quest to earn your first stamp and unlock a new look for Pip.</p>' +
+        btn("Choose a mood", "home") +
+        "</div>";
+  }
+  if (page === "friends") {
+    title = "Bring a friend";
+    sub = "Share a Berkeley outing. Your private photos and notes stay here.";
+    content =
+      '<div class="grid">' +
+      places
+        .map(
+          (q, i) =>
+            '<article class="card" style="background:' +
+            colors[q[0]] +
+            '"><small>' +
+            q[1] +
+            "</small><h3>" +
+            q[2] +
+            "</h3>" +
+            btn("Send an invitation ↗", "invite" + i, "pill") +
+            "</article>",
+        )
+        .join("") +
+      "</div>";
+  }
+  $("main").innerHTML =
+    '<div class="row heading"><div><h1>' +
+    title +
+    "</h1><p>" +
+    sub +
+    "</p></div>" +
+    week() +
+    "</div>" +
+    content;
+}
+const modal = $("dialog");
+function show(html) {
+  $("section").innerHTML = html;
+  if (!modal.open) modal.showModal();
+}
+function preview(i) {
+  show(
+    facts(i) +
+      btn("Open directions ↗", "directions" + i, "quiet") +
+      (finished()
+        ? "<p>Today is complete. Save this one for later.</p>"
+        : eligible(i)
+          ? btn("Make this today’s quest", "choose" + i)
+          : btn("Edit time or budget", "settings")) +
+      btn(
+        state.saved.includes(i) ? "Remove bookmark" : "Save for later",
+        "mark" + i,
+        "quiet",
+      ),
+  );
+}
+function go(page) {
+  modal.close();
+  location.hash = page;
+  render();
+}
+function options(list, v, suffix) {
+  return list
+    .map(
+      (n) =>
+        '<option value="' +
+        n +
+        '" ' +
+        (n === v ? "selected" : "") +
+        ">" +
+        n +
+        suffix +
+        "</option>",
+    )
+    .join("");
+}
+function prefs() {
+  show(
+    '<h2>My Berkeley day</h2><form id="prefs"><label>Time at destination<select name="time">' +
+      options([15, 20, 30, 45], state.time, " min") +
+      '</select></label><label>Spending cap in dollars<select name="budget">' +
+      options([0, 5, 10, 20], state.budget, "") +
+      '</select></label><button class="primary">Save preferences</button></form>',
+  );
+  $("#prefs").onsubmit = (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    save({ time: +f.get("time"), budget: +f.get("budget") });
+    modal.close();
+    render();
+  };
+}
+function recap() {
+  const i = state.active,
+    day = today();
+  show(
+    "<h2>Keep this memory</h2><p>" +
+      places[i][2] +
+      '</p><form id="entry"><textarea maxlength="400" aria-label="Optional note" placeholder="What did you notice?"></textarea><label>Optional photo<input type="file" accept="image/*"></label><button class="primary">Stamp my passport</button><output></output></form>',
+  );
+  $("#entry").onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target,
+      b = f.querySelector("button");
+    b.disabled = true;
+    try {
+      let photo = "",
+        file = f.querySelector("input").files[0];
+      if (file) {
+        let bitmap = await createImageBitmap(file);
+        let canvas = document.createElement("canvas"),
+          ratio = Math.min(1, 600 / Math.max(bitmap.width, bitmap.height));
+        canvas.width = bitmap.width * ratio;
+        canvas.height = bitmap.height * ratio;
+        canvas
+          .getContext("2d")
+          .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        photo = canvas.toDataURL("image/jpeg", 0.65);
+        bitmap.close();
+      }
+      if (day !== today() || finished()) throw Error("Day changed");
+      save({
+        log: [
+          { day, i, note: f.querySelector("textarea").value, photo },
+          ...state.log,
+        ],
+      });
+      go("home");
+      show(
+        "<h2>Stamp collected!</h2><p>Pip has a new accessory from " +
+          places[i][1] +
+          ".</p>" +
+          btn("Open Pip’s closet", "closet") +
+          btn("See passport", "passport", "quiet"),
+      );
+    } catch {
+      f.querySelector("output").textContent =
+        "Couldn’t save. Check storage or try a smaller photo.";
+      b.disabled = false;
+    }
+  };
+}
+document.onclick = async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.classList.contains("close")) return modal.close();
+  const a = b.dataset.do || b.id,
+    i = Number(a.slice(-1));
+  if (["passport", "home", "explore"].includes(a)) return go(a);
+  if (a === "settings") return prefs();
+  if (a === "reset") {
+    save({ active: null });
+    render();
+  }
+  if (a.startsWith("filter")) {
+    filter = a.slice(6);
+    render();
+  }
+  if (a === "near") {
+    if (near) {
+      near = null;
+      return render();
+    }
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        near = p.coords;
+        render();
+      },
+      () =>
+        show(
+          "<h2>Location unavailable</h2><p>You can browse every Berkeley outing manually.</p>",
+        ),
+      { timeout: 8000 },
+    );
+  }
+  if (a.startsWith("mood") || a === "random") {
+    let pool = places
+      .map((_, n) => n)
+      .filter((n) => eligible(n) && (a === "random" || places[n][0] === i));
+    preview(pool[Math.floor(Math.random() * pool.length)]);
+  }
+  if (a.startsWith("view")) preview(i);
+  if (a.startsWith("choose")) {
+    save({ active: i, day: today() });
+    go("home");
+  }
+  if (a.startsWith("save") || a.startsWith("mark")) {
+    save({
+      saved: state.saved.includes(i)
+        ? state.saved.filter((n) => n !== i)
+        : [...state.saved, i],
+    });
+    render();
+    if (a.startsWith("mark")) preview(i);
+  }
+  if (a.startsWith("directions"))
+    window.open(
+      "https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=" +
+        places[i].slice(6).join(","),
+      "_blank",
+      "noopener",
+    );
+  if (a === "map") go("explore");
+  if (a === "finish") recap();
+  if (a.startsWith("memory")) {
+    const events = state.log.filter((e) => places[e.i][0] === i);
+    show(
+      "<h2>" +
+        ["Postcards", "Creek walks", "", "Café stops"][i] +
+        "</h2>" +
+        (events.map(logItem).join("") ||
+          "<p>Finish a " +
+            moods[i].toLowerCase() +
+            " outing to keep a memory here.</p>" +
+            btn("Find an outing", "mood" + i)),
+    );
+  }
+  if (a === "closet") {
+    show(
+      '<h2>Pip’s closet</h2><img class="mini" src="pip.svg" alt="Pip"><p>Finish a mood’s quest to unlock its accessory.</p><div class="choices">' +
+        btn("No hat", "hat4", "") +
+        moods
+          .map((m, j) =>
+            state.log.some((e) => places[e.i][0] === j)
+              ? btn(["🧢", "🌿", "🎨", "🥐"][j] + " " + m, "hat" + j, "")
+              : '<span class="pill">' + m + " · locked</span>",
+          )
+          .join("") +
+        "</div>",
+    );
+  }
+  if (a.startsWith("hat")) {
+    save({ hat: ["🧢", "🌿", "🎨", "🥐", ""][i] });
+    go("home");
+  }
+  if (a.startsWith("invite")) {
+    let url = "https://www.google.com/maps/search/?api=1&query="+places[i].slice(6).join(",");
+    let text = "Come explore " + places[i][1] + " with me! " + places[i][2];
+    try {
+      if (navigator.share)
+        return await navigator.share({ title: "Sidequest", text, url });
+      await navigator.clipboard.writeText(text + " " + url);
+      show(
+        "<h2>Invitation copied</h2><p>Paste it into a message to your friend.</p>",
+      );
+    } catch (err) {
+      if (err.name !== "AbortError")
+        show(
+          '<h2>Share this outing</h2><input readonly value="' + esc(url) + '">',
+        );
+    }
+  }
+};
+function openRoute() {
+  modal.close();
+  render();
+  if (/^outing-[0-7]$/.test(route())) preview(+route().slice(-1));
+  scrollTo(0, 0);
+}
+onhashchange = openRoute;
+openRoute();
+window.addEventListener("storage", (e) => {
+  if (e.key === key && e.newValue) {
+    state = JSON.parse(e.newValue);
+    render();
+  }
+});
+let currentDay = today();
+setInterval(() => {
+  if (today() !== currentDay) {
+    currentDay = today();
+    openRoute();
+  }
+}, 30000);
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
