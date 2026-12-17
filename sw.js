@@ -6,12 +6,12 @@ self.addEventListener("install", (e) =>
       .then((c) =>
         c.addAll([
           "./",
-          "./app.js",
+          "./app.js?v=3",
           "./config.js",
           "./supabase.js",
-          "./account.js",
-          "./circle.js",
-          "./style.css",
+          "./account.js?v=3",
+          "./circle.js?v=3",
+          "./style.css?v=3",
           "./room.svg",
           "./pip.svg",
           "./icon.png",
