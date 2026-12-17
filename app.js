@@ -494,18 +494,7 @@ function recap() {
     try {
       let photo = "",
         file = f.querySelector("input").files[0];
-      if (file) {
-        let bitmap = await createImageBitmap(file);
-        let canvas = document.createElement("canvas"),
-          ratio = Math.min(1, 600 / Math.max(bitmap.width, bitmap.height));
-        canvas.width = bitmap.width * ratio;
-        canvas.height = bitmap.height * ratio;
-        canvas
-          .getContext("2d")
-          .drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        photo = canvas.toDataURL("image/jpeg", 0.65);
-        bitmap.close();
-      }
+      if (file) photo = await jpeg(file);
       if (ownerKey !== key || day !== today() || finished())
         throw Error("Day changed");
       save({

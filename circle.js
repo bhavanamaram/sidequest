@@ -14,7 +14,7 @@ const aliasOf = (id) => pals.find((p) => p.sender === id)?.alias || "Explorer";
 function circle() {
   if (!member)
     return (
-      '<article class="card exchange"><h2>Start a circle</h2><p>Trade friend codes, then pick a stamp from your passport to send your circle a photo and a note.</p>' +
+      '<article class="card exchange"><h2>Start a circle</h2><p>Trade friend codes to share stamps or play Double take. Same prompt, two photos. Neither of you sees the other shot until both are in.</p>' +
       btn("Open profile", "account") +
       "</article>"
     );
@@ -41,6 +41,9 @@ function circle() {
           "</strong> · " +
           esc(id.slice(0, 8)) +
           " " +
+          (incoming && outgoing
+            ? duoButton("Play Double take", "pick", id, "primary")
+            : "") +
           (incoming && !outgoing ? action("Accept", "accept", id) : "") +
           action(
             incoming && outgoing
@@ -55,6 +58,7 @@ function circle() {
         );
       })
       .join("") +
+    duoList() +
     '<h2>Postcards from friends</h2><div class="grid">' +
     (posts.map((e) => logItem(e, true)).join("") ||
       "<p>Shared outings will appear here. Share yours from Passport.</p>") +
@@ -68,6 +72,8 @@ async function query(q) {
 }
 function resetCircle() {
   revision++;
+  duets = [];
+  duetError = false;
   pals = [];
   posts = [];
   syncLabel = member ? "Syncing…" : "";
@@ -126,12 +132,23 @@ async function syncCircle() {
         .limit(24),
     );
     if (rev !== revision) return;
+    let pairs;
+    try {
+      pairs = await query(authClient.rpc("duet_list"));
+    } catch {
+      pairs = null;
+    }
+    if (rev !== revision) return;
+    duetError = !pairs;
+    duets = pairs || [];
     pals = links;
     posts = feed;
     syncLabel = "Synced · private unless shared";
   } catch (err) {
     if (rev !== revision) return;
     posts = [];
+    duets = [];
+    duetError = true;
     syncLabel = "Sync incomplete · tap Refresh to retry";
   }
   render();
@@ -162,7 +179,9 @@ async function social(cmd, ref, b) {
     }
     if (cmd === "remove") {
       if (
-        !confirm("End this connection and stop sharing stamps with each other?")
+        !confirm(
+          "End this connection? Your Double take quests and paired photos together will be permanently deleted. Personal stamps stay in your passport.",
+        )
       )
         return;
       await query(
