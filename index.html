@@ -13,15 +13,20 @@
     <header>
       <a href="#home" class="brand"><img src="icon.png" alt="" />sidequest</a>
       <nav></nav>
-      <button id="settings" aria-label="Quest preferences">
-        Berkeley, CA ⌄
-      </button>
+      <div class="row">
+        <button id="settings" aria-label="Quest preferences">
+          Berkeley, CA ⌄</button
+        ><button class="pill" id="account">Profile</button>
+      </div>
     </header>
     <main></main>
     <dialog>
       <button class="close" aria-label="Close">×</button>
       <section></section>
     </dialog>
+    <script src="config.js"></script>
+    <script src="supabase.js"></script>
     <script src="app.js"></script>
+    <script src="account.js"></script>
   </body>
 </html>

@@ -471,4 +471,47 @@ a:focus-visible {
     transition: none !important;
   }
 }
-@media(max-width:900px){.weekbox{display:flex;align-items:center;margin-top:14px;justify-content:space-between}.week span{width:26px;height:26px;font-size:11px}.week{gap:3px}.weekbox strong{font-size:12px}}
+@media (max-width: 900px) {
+  .weekbox {
+    display: flex;
+    align-items: center;
+    margin-top: 14px;
+    justify-content: space-between;
+  }
+  .week span {
+    width: 26px;
+    height: 26px;
+    font-size: 11px;
+  }
+  .week {
+    gap: 3px;
+  }
+  .weekbox strong {
+    font-size: 12px;
+  }
+}
+@media (max-width: 560px) {
+  header .row {
+    gap: 6px;
+  }
+  header .brand {
+    font-size: 22px;
+    gap: 4px;
+  }
+  header .brand img {
+    width: 28px;
+  }
+  header .pill,
+  header #settings {
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+  .heading h1 {
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 365px) {
+  header #settings {
+    display: none;
+  }
+}

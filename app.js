@@ -93,7 +93,8 @@ const today = (offset = 0) => {
     String(d.getDate()).padStart(2, "0"),
   ].join("-");
 };
-const key = "pip.berkeley.1";
+const guestKey = "pip.berkeley.1";
+let key = guestKey;
 let state = {
     log: [],
     saved: [],
@@ -306,7 +307,7 @@ function render() {
         "</a>",
     )
     .join("");
-  let title = "Pip’s room",
+  let title = state.nickname ? esc(state.nickname) + "’s room" : "Pip’s room",
     sub = "Tap a + to look around, or pick a mood to find an outing.",
     content = '<div class="layout">' + scene() + ticket() + "</div>";
   if (page === "explore") {
@@ -436,7 +437,8 @@ function prefs() {
   };
 }
 function recap() {
-  const i = state.active,
+  const ownerKey = key,
+    i = state.active,
     day = today();
   show(
     "<h2>Keep this memory</h2><p>" +
@@ -463,7 +465,8 @@ function recap() {
         photo = canvas.toDataURL("image/jpeg", 0.65);
         bitmap.close();
       }
-      if (day !== today() || finished()) throw Error("Day changed");
+      if (ownerKey !== key || day !== today() || finished())
+        throw Error("Day changed");
       save({
         log: [
           { day, i, note: f.querySelector("textarea").value, photo },
@@ -492,6 +495,7 @@ document.onclick = async (e) => {
   const a = b.dataset.do || b.id,
     i = Number(a.slice(-1));
   if (["passport", "home", "explore"].includes(a)) return go(a);
+  if (a === "account") return profile();
   if (a === "settings") return prefs();
   if (a === "reset") {
     save({ active: null });
@@ -579,7 +583,9 @@ document.onclick = async (e) => {
     go("home");
   }
   if (a.startsWith("invite")) {
-    let url = "https://www.google.com/maps/search/?api=1&query="+places[i].slice(6).join(",");
+    let url =
+      "https://www.google.com/maps/search/?api=1&query=" +
+      places[i].slice(6).join(",");
     let text = "Come explore " + places[i][1] + " with me! " + places[i][2];
     try {
       if (navigator.share)
