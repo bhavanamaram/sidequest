@@ -149,8 +149,133 @@ function week() {
     "</div></div>"
   );
 }
+const treasures = [
+  [
+    "Sun pillow",
+    "Earn your first stamp",
+    88,
+    318,
+    93,
+    74,
+    '<path fill="#ffd663" d="M46 3l9 12 16-7 1 17 18 5-13 13 7 15-19-1-8 14-13-12-17 10-3-15-20-4 10-14-8-14 19-2 4-15 14 9z"/><path d="M32 32v4m26-4v4m-20 6q7 9 14 0" fill="none"/>',
+  ],
+  [
+    "Paper parade",
+    "Try two different moods",
+    0,
+    0,
+    760,
+    51,
+    '<path d="M0 0Q380 54 760 0" fill="none"/>' +
+      Array.from(
+        { length: 15 },
+        (_, j) =>
+          '<path transform="translate(' +
+          (j * 50 + 30) +
+          " " +
+          (27 - 0.49 * (j - 7) ** 2) +
+          ") rotate(" +
+          (7 - j) +
+          ')" fill="' +
+          ["#f99eb9", "#ffdb66", "#a7cbef", "#aaca87"][j % 4] +
+          '" d="M-14 0h28L0 22Z"/>',
+      ).join(""),
+  ],
+  [
+    "Miso the cat",
+    "Collect three stamps",
+    606,
+    433,
+    117,
+    75,
+    '<path fill="#ed9953" d="M34 67Q6 71 6 46q0-13 14-10Q12 56 32 53Q38 23 70 31Q106 31 106 63Q95 73 34 67Z"/><path fill="#ffbb76" d="M44 37L46 7l17 14 21-2 14-14 4 34Q99 61 73 60T44 37Z"/><path fill="none" d="M52 36q6 8 12 0m17 0q6 8 12 0m-25 8 5 3 5-3M66 22l1 6m9-6-1 6M44 45l-12-1m12 6-9 3"/>',
+  ],
+  [
+    "Twin lens camera",
+    "Complete a Double take together",
+    629,
+    41,
+    102,
+    80,
+    '<path fill="none" d="M7 33L52 2L93 32"/><circle cx="52" cy="3" r="4" fill="#ffd663"/><path fill="#fff9e6" d="M20 29L15 5l48-3 3 27Z"/><path fill="#aaca87" d="M22 20l9-9 9 6 15-8 2 10Z"/><rect x="5" y="23" width="91" height="54" rx="9" fill="#f799b6"/><path d="M6 39h89" fill="none"/><circle cx="33" cy="51" r="17" fill="#fff6d4"/><circle cx="69" cy="51" r="17" fill="#fff6d4"/><circle cx="33" cy="51" r="10" fill="#759ec1"/><circle cx="69" cy="51" r="10" fill="#759ec1"/><path stroke="white" d="M29 47l3-1m33 1 3-1"/>',
+  ],
+];
+function awards() {
+  return [
+    state.log.length > 0,
+    new Set(state.log.map((e) => places[e.i][0])).size >= 2,
+    state.log.length >= 3,
+    !!state.twinLens,
+  ];
+}
+function roomArt() {
+  const earned = awards();
+  return (
+    '<svg class="roomArt" aria-hidden="true" viewBox="0 0 760 550" stroke="#392b27" stroke-linejoin="round" stroke-width="3" stroke-linecap="round">' +
+    treasures
+      .map(([, , x, y, , , art], i) =>
+        earned[i] && !state.tucked?.includes(i)
+          ? '<g transform="translate(' + x + " " + y + ')">' + art + "</g>"
+          : "",
+      )
+      .join("") +
+    "</svg>"
+  );
+}
+function decorate() {
+  const earned = awards();
+  show(
+    "<h2>Room treasures</h2><p>" +
+      earned.filter(Boolean).length +
+      " of 4 collected · Tap a treasure to put it out or tuck it away.</p>" +
+      treasures
+        .map(([label, hint, , , w, h, art], i) => {
+          const visible = !state.tucked?.includes(i);
+          return (
+            '<button class="collectible" data-do="decor' +
+            i +
+            '" ' +
+            (earned[i] ? 'aria-pressed="' + visible + '"' : "disabled") +
+            '><svg aria-hidden="true" viewBox="-2 -2 ' +
+            (w + 4) +
+            " " +
+            (h + 4) +
+            '" stroke="#392b27" stroke-width="3" stroke-linejoin="round">' +
+            art +
+            "</svg><span><strong>" +
+            label +
+            "</strong><br>" +
+            (earned[i] ? (visible ? "In the room ✓" : "Tucked away") : hint) +
+            "</span></button>"
+          );
+        })
+        .join("") +
+      btn("Back to room", "home"),
+  );
+}
+let pipTurn = 0;
+function greetPip(b) {
+  const lines = [
+    ["hop", "Hey, neighbor!"],
+    ["tilt", "Where to?"],
+    ["dance", "Tiny happy dance!"],
+  ];
+  const [move, line] = lines[pipTurn++ % lines.length];
+  b.className = "pip";
+  void b.offsetWidth;
+  b.classList.add(move);
+  const bubble = b.querySelector("span");
+  bubble.textContent = line;
+  clearTimeout(b.rest);
+  b.rest = setTimeout(() => {
+    b.className = "pip";
+    bubble.textContent = finished() ? "We did it!" : "Hi, I’m Pip!";
+  }, 1800);
+}
+
 function scene() {
   const spots = [
+    ["Room treasures", 5, 55, 27, 24, "decorate"],
     ["Postcard", 45, 12, 15, 20, "memory0"],
     ["Plant", 62, 5, 18, 29, "memory1"],
     ["Mug", 82, 24, 8, 10, "memory3"],
@@ -162,6 +287,7 @@ function scene() {
     '<div class="scene ' +
     (new Date().getHours() >= 18 ? "evening" : "") +
     '">' +
+    roomArt() +
     spots
       .map(
         ([name, x, y, w, h, a]) =>
@@ -182,9 +308,9 @@ function scene() {
           '%"></button>',
       )
       .join("") +
-    '<button class="pip" data-do="closet"><span>' +
+    '<button class="pip" data-do="greet" aria-label="Say hello to Pip"><span aria-live="polite">' +
     (finished() ? "We did it!" : "Hi, I’m Pip!") +
-    '</span><img src="pip.svg" alt="Open Pip’s closet"><b>' +
+    '</span><img src="pip.svg" alt=""><b>' +
     state.hat +
     "</b></button></div>"
   );
@@ -497,6 +623,7 @@ function recap() {
       if (file) photo = await jpeg(file);
       if (ownerKey !== key || day !== today() || finished())
         throw Error("Day changed");
+      const before = awards();
       save({
         log: [
           {
@@ -511,10 +638,14 @@ function recap() {
       });
       if (window.signedIn) syncCircle();
       go("home");
+      const prize = treasures.find((_, j) => !before[j] && awards()[j]);
       show(
-        "<h2>Stamp collected!</h2><p>Pip has a new accessory from " +
-          places[i][1] +
-          ".</p>" +
+        "<h2>Stamp collected!</h2><p>" +
+          (prize
+            ? "New in your room · " + prize[0]
+            : "A new memory from " + places[i][1] + ".") +
+          "</p>" +
+          (prize ? btn("See room treasures", "decorate") : "") +
           btn("Open Pip’s closet", "closet") +
           btn("See passport", "passport", "quiet"),
       );
@@ -609,9 +740,20 @@ document.onclick = async (e) => {
             btn("Find an outing", "mood" + i)),
     );
   }
+  if (a === "greet") return greetPip(b);
+  if (a === "decorate") return decorate();
+  if (/^decor[0-3]$/.test(a) && awards()[i]) {
+    const tucked = new Set(state.tucked || []);
+    if (tucked.has(i)) tucked.delete(i);
+    else tucked.add(i);
+    save({ tucked: [...tucked] });
+    render();
+    return decorate();
+  }
   if (a === "closet") {
     show(
       '<h2>Pip’s closet</h2><img class="mini" src="pip.svg" alt="Pip"><p>Finish a mood’s quest to unlock its accessory.</p><div class="choices">' +
+        btn("Room treasures", "decorate", "") +
         btn("No hat", "hat4", "") +
         moods
           .map((m, j) =>

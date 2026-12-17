@@ -141,6 +141,13 @@ async function syncCircle() {
     if (rev !== revision) return;
     duetError = !pairs;
     duets = pairs || [];
+    if (!state.twinLens && duets.some((d) => d.ready)) {
+      try {
+        save({ twinLens: true });
+      } catch {
+        state.twinLens = true;
+      }
+    }
     pals = links;
     posts = feed;
     syncLabel = "Synced · private unless shared";

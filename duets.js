@@ -186,7 +186,8 @@ async function duetClick(b) {
                   "</figcaption></figure>",
               )
               .join("") +
-            "</div><p>What did you both notice?</p>",
+            "</div><p>What did you both notice?</p><p>Your twin lens camera is in Pip’s room.</p>" +
+            btn("See room treasures", "decorate"),
         );
       }
     }
