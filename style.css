@@ -694,3 +694,15 @@ dialog:has(.questSlip) .close {
     padding-inline: 18px;
   }
 }
+
+/* Friends section headings */
+main:has(> .exchange) > h2 {
+  margin: clamp(30px, 4vw, 48px) 0 clamp(16px, 1.7vw, 24px);
+  font-size: clamp(28px, 2.7vw, 38px);
+  line-height: 1.14;
+  letter-spacing: -0.025em;
+  font-weight: 670;
+}
+main:has(> .exchange) > .grid .pill {
+  margin-top: auto;
+}
