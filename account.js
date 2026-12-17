@@ -4,9 +4,11 @@ const authClient =
     ? window.supabase.createClient(config.url, config.publishableKey)
     : null;
 let member = null;
+window.circleReady = true;
 function switchProfile(user) {
   const nextKey = user ? guestKey + ":" + user.id : guestKey;
   member = user;
+  window.signedIn = !!user;
   if (nextKey !== key) {
     key = nextKey;
     state = {
@@ -17,6 +19,7 @@ function switchProfile(user) {
       hat: "",
       ...JSON.parse(localStorage.getItem(key) || "{}"),
     };
+    resetCircle();
     filter = "All";
     near = null;
     modal.close();
@@ -31,7 +34,7 @@ function profile() {
       (member ? esc(member.email) : "Guest · This browser") +
       '</p><form id="editName"><label>Display name<input name="nickname" maxlength="28" placeholder="Your name" value="' +
       esc(state.nickname || "") +
-      '"></label><button class="primary">Save name</button><output></output></form><p>Your journal and bookmarks stay in this browser. Guest and account entries are separate.</p>' +
+      '"></label><button class="primary">Save name</button><output></output></form><p>Signed-in stamps sync across devices. Bookmarks stay here. Guest stamps stay separate.</p>' +
       btn("Time and budget", "settings", "quiet") +
       (member
         ? '<button id="logout" class="pill">Sign out</button>'
@@ -113,6 +116,7 @@ function signIn(email = "") {
     }
   };
 }
+render();
 if (authClient)
   authClient.auth.onAuthStateChange((event, session) =>
     switchProfile(session?.user || null),

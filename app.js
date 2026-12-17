@@ -252,7 +252,7 @@ function ticket() {
     " min · $" +
     state.budget +
     " cap</button><span>On foot</span></div>" +
-    btn("Surprise me  ↗", "random") +
+    btn("Pip’s daily pick ↗", "random") +
     "</div>"
   );
 }
@@ -268,21 +268,29 @@ const card = (i) =>
   btn("View quest", "view" + i, "pill") +
   btn(state.saved.includes(i) ? "Saved ✓" : "Save", "save" + i, "quiet") +
   "</div></article>";
-function logItem(e) {
+function logItem(e, feed = false) {
   return (
     '<article class="card" style="background:' +
     colors[places[e.i][0]] +
     '"><small>' +
-    e.day +
+    (feed ? esc(aliasOf(e.owner)) + " · " : "") +
+    esc(e.day) +
     " · " +
     places[e.i][1] +
     "</small><h3>" +
     places[e.i][2] +
     "</h3>" +
-    (e.photo ? '<img src="' + e.photo + '" alt="Outing photo">' : "") +
+    (e.photo ? '<img src="' + esc(e.photo) + '" alt="Outing photo">' : "") +
     "<p>" +
     esc(e.note) +
     "</p>" +
+    (!feed && window.signedIn && e.owner
+      ? action(
+          e.shared ? "Make private" : "Share with friends",
+          e.shared ? "hide" : "share",
+          e.day,
+        )
+      : "") +
     btn("Share idea", "invite" + e.i, "pill") +
     "</article>"
   );
@@ -341,17 +349,26 @@ function render() {
   }
   if (page === "passport") {
     title = "My passport";
-    sub = state.log.length + " outings · Private on this device";
+    sub =
+      state.log.length +
+      " outings · " +
+      (window.signedIn
+        ? esc(syncLabel) + action("Refresh", "refresh")
+        : "Private on this device");
     content = state.log.length
-      ? '<div class="grid">' + state.log.map(logItem).join("") + "</div>"
+      ? '<div class="grid">' +
+        state.log.map((e) => logItem(e)).join("") +
+        "</div>"
       : '<div class="card wide"><img src="pip.svg" alt="Pip"><h2>One outing away</h2><p>Finish a quest to earn your first stamp and unlock a new look for Pip.</p>' +
         btn("Choose a mood", "home") +
         "</div>";
   }
   if (page === "friends") {
-    title = "Bring a friend";
-    sub = "Share a Berkeley outing. Your private photos and notes stay here.";
+    title = "Friends";
+    sub = "Trade postcards or plan a walk together.";
     content =
+      (window.circleReady ? circle() : "") +
+      "<h2>Invite someone out</h2>" +
       '<div class="grid">' +
       places
         .map(
@@ -473,6 +490,7 @@ function recap() {
           ...state.log,
         ],
       });
+      if (window.signedIn) syncCircle();
       go("home");
       show(
         "<h2>Stamp collected!</h2><p>Pip has a new accessory from " +
@@ -526,7 +544,8 @@ document.onclick = async (e) => {
     let pool = places
       .map((_, n) => n)
       .filter((n) => eligible(n) && (a === "random" || places[n][0] === i));
-    preview(pool[Math.floor(Math.random() * pool.length)]);
+    if (!pool.length) return prefs();
+    preview(dailyPick(pool));
   }
   if (a.startsWith("view")) preview(i);
   if (a.startsWith("choose")) {
@@ -557,7 +576,7 @@ document.onclick = async (e) => {
       "<h2>" +
         ["Postcards", "Creek walks", "", "Café stops"][i] +
         "</h2>" +
-        (events.map(logItem).join("") ||
+        (events.map((e) => logItem(e)).join("") ||
           "<p>Finish a " +
             moods[i].toLowerCase() +
             " outing to keep a memory here.</p>" +

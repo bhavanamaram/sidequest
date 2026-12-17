@@ -1,4 +1,4 @@
-const name = "sidequest-berkeley-v2";
+const name = "sidequest-berkeley-v3";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -10,6 +10,7 @@ self.addEventListener("install", (e) =>
           "./config.js",
           "./supabase.js",
           "./account.js",
+          "./circle.js",
           "./style.css",
           "./room.svg",
           "./pip.svg",

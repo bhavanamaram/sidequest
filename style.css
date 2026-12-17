@@ -515,3 +515,11 @@ a:focus-visible {
     display: none;
   }
 }
+.exchange {background:#bcd4fa url("pip.svg") no-repeat right 7% center / min(24%,175px); padding-right:30%; gap:12px; display:block}
+.exchange h2, .exchange p, .exchange input {margin:0 0 12px}
+.exchange input {max-width:420px;display:block}
+.exchange .pill, .pal .pill {margin-right:8px}
+.exchange form {margin:18px 0 10px;max-width:420px}
+.pal {margin:12px 0; flex-flow:row wrap;align-items:center;background:#ffda70}
+.card {overflow-wrap:anywhere;min-width:0}
+@media(max-width:620px){.exchange{padding:19px;background-size:54px;background-position:right 15px top 12px}.exchange h2{padding-right:55px;min-height:46px}.exchange input{font-size:16px}}
