@@ -58,7 +58,16 @@ let env = {
 };
 env.window = env;
 vm.createContext(env);
-for (let f of ["config", "field", "guide", "app", "duets", "circle", "account"])
+for (let f of [
+  "config",
+  "field",
+  "guide",
+  "usa",
+  "app",
+  "duets",
+  "circle",
+  "account",
+])
   vm.runInContext(fs.readFileSync(f + ".js", "utf8"), env);
 vm.runInContext(
   `(async()=>{
@@ -112,3 +121,39 @@ console.log('Passed profile isolation, sync, escaping, friends, paired reveal st
 })()`,
   env,
 );
+setImmediate(() => {
+  env.cities = require("./cities-us.json");
+  env.stops = require("./stops-us.json");
+  vm.runInContext(
+    `{
+const [row,zip]=matches(cities,"02108")[0];
+assert.equal(row[0],"Boston, MA");
+assert.equal(matches(cities,"Seattle WA")[0][0][0],"Seattle, WA");
+assert.equal(closestCity(cities,zip.slice(1))[0][0][0],"Boston, MA");
+assert.equal(matches(cities,"00000").length,0);
+const boston=townFor(row,zip,stops);
+assert(boston.nearby.length);
+assert.equal(catalog(townFor(row,zip,[])).every(p=>p.length===6),true);
+state={log:[],saved:[3],budget:10,time:30};
+switchTown(boston);
+assert.equal(state.saved.length,0);
+save({saved:[2]});
+const entry={i:0,mission:missionFor(0),day:today()};
+assert.equal(stampCity(entry),"Boston, MA");
+assert.equal(stampCity({}),homeCity);
+assert.equal(destination(7),"");
+save({log:[entry]});
+switchTown(townFor(row,undefined,stops));
+assert.equal(state.saved.length,0);
+switchTown(boston);
+assert.equal(state.saved[0],2);
+switchTown(townFor(matches(cities,homeCity)[0][0],undefined,[]));
+assert.equal(state.saved[0],3);
+assert(!visited(0));
+assert.equal(places[0][1],"Telegraph Avenue");
+assert(usMap().includes("Boston, MA"));
+console.log("Passed city, ZIP, distance, sparse listings, history and area isolation checks");
+}`,
+    env,
+  );
+});

@@ -1,16 +1,23 @@
-# Sidequest Berkeley
+# Sidequest
 
-A field guide for the fifteen minutes between classes. Find a painted letter on Telegraph, listen for three sounds beside the creek, or frame the Campanile twice in one photo.
+A website for daily photo quests across the U.S. Choose a city or ZIP, pick a mood, and collect a stamp for each outing. Try the same prompt with a friend in another city. Berkeley, the original guide, has its own illustrated neighborhood map.
 
 **[Open Sidequest](https://bhavanamaram.github.io/sidequest/) · [Watch the 18-second tour](https://bhavanamaram.github.io/sidequest/tour.mp4) · [Explore the map](https://bhavanamaram.github.io/sidequest/#explore)**
 
 ![An illustrated Berkeley map showing three collected stamps and progress by neighborhood](preview-map.jpg)
 
+## Coverage
+The city picker searches 29,540 city and state combinations across all 50 states and D.C. Optional location matching suggests a nearby ZIP for confirmation. Bookmarks and unfinished outings stay on this device by selected area. Passport entries include the city in the synced mission text. Older entries default to Berkeley.
+
+Outside Berkeley, **usa.js** pairs prompts with up to seven distinct listings within eight miles. If the guide runs short, choose your own spot. These are no-purchase photo prompts. Listings are a snapshot and can be incomplete or outdated. Check public access and hours before visiting.
+
+The city and stop indexes are filtered and rounded extracts of [GeoNames postal codes](https://download.geonames.org/export/zip/) and [U.S. place records](https://download.geonames.org/export/dump/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The national illustration uses projected U.S. Census boundaries from [us-atlas](https://github.com/topojson/us-atlas). Weather requests use the selected area center rounded to two decimals.
+
 ## A first outing
 
-1. Meet Pip in **Room**. Set a spending cap, time on site, interests and a radius. Returning visitors can choose **Personalize**.
-2. Pick a prompt or follow the little envelope on the map. Distance is measured in a straight line from downtown Berkeley or a location you choose to share with your browser.
-3. Finish the outing with a note or photo. The daily stamp changes the map and your room. Two neighborhoods in one Monday–Sunday week earn a pennant. A three-day streak earns a star.
+1. Choose your city in the header, then meet Pip in **Room**. Set a spending cap, time on site, interests and a radius. Returning visitors can choose **Personalize**.
+2. Pick a prompt or follow the little envelope on the Berkeley map. Distance is measured in a straight line from the selected area or a location you choose to share with your browser.
+3. Finish the outing with a note or photo. The daily stamp changes the map and your room. Two distinct stops (neighborhoods in Berkeley) in one Monday–Sunday week earn a pennant. A three-day streak earns a star.
 4. In **Passport**, choose a month and preview a JPEG collage. Notes stay out of the export.
 
 | Room | Personalization |

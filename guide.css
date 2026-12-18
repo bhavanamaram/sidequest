@@ -211,3 +211,77 @@ dialog section {
   padding: 12px 20px;
   background: #fffaf0;
 }
+#settings {
+  max-width: clamp(105px, 26vw, 260px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.townRow {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid #25202238;
+  padding: 14px 5px;
+  font-weight: 700;
+}
+.townRow:hover,
+.townRow:focus-visible {
+  background: #ffda70;
+}
+#townResults {
+  margin: 14px 0;
+  max-height: 36vh;
+  overflow: auto;
+}
+#usaMap {
+  background: url(atlas-us.svg) center/contain no-repeat;
+  position: relative;
+  aspect-ratio: 975/610;
+}
+#usaMap span {
+  position: absolute;
+  border: 2px solid;
+  border-radius: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 3px ivory;
+}
+.nationwide {
+  align-items: center;
+  margin-bottom: 30px;
+  gap: 30px;
+}
+.nationwide h2 {
+  margin: 12px 0 18px;
+  overflow-wrap: anywhere;
+  letter-spacing: -0.055em;
+}
+.cityStamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0;
+}
+.cityStamps strong {
+  border: 2px dashed;
+  border-radius: 12px;
+  background: #ffbfd4;
+  padding: 10px;
+  transform: rotate(-2deg);
+}
+.cityStamps strong:nth-child(even) {
+  background: #c4d89c;
+  transform: rotate(2deg);
+}
+.inviteTitle {
+  margin: clamp(32px, 5vw, 64px) 0 24px;
+  letter-spacing: -0.055em;
+}
+@media (max-width: 365px) {
+  header #settings {
+    display: block;
+    max-width: 84px;
+  }
+}

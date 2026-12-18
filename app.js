@@ -2,7 +2,8 @@ const $ = (s) => document.querySelector(s);
 const moods = ["Curious", "Slow", "Creative", "Hungry"],
   colors = ["#ffbfd4", "#c4d89c", "#bcd4fa", "#ffda70"],
   faces = ["( o . O )", "( – . – )", "( ^ . ^ )", "( • u • )"];
-const places = [
+let places;
+const berkeleyPlaces = [
   [
     0,
     "Telegraph Avenue",
@@ -395,8 +396,15 @@ function facts(i, extra = null) {
     "</p><strong>" +
     min +
     " min on site · " +
-    (c ? "Check menu · $" + state.budget + " cap" : "Free") +
-    "</strong>"
+    (c
+      ? "Check menu · $" + state.budget + " cap"
+      : cityName() === homeCity
+        ? "Free"
+        : "No purchase needed") +
+    "</strong>" +
+    (cityName() !== homeCity && places[i].length > 6
+      ? "<p>" + miles(i).toFixed(1) + " mi · exterior only · check access</p>"
+      : "")
   );
 }
 function ticket() {
@@ -406,7 +414,7 @@ function ticket() {
       '<div class="ticket" style="background:' +
       colors[places[e.i][0]] +
       '"><small>Today’s souvenir</small><img class="mini" src="pip.svg" alt="Pip"><h2>' +
-      esc(e.mission || places[e.i][2]) +
+      esc(stampText(e).split(" · ")[0] || berkeleyPlaces[e.i][2]) +
       "</h2><p>Stamped in your passport. See you tomorrow!</p>" +
       btn("Open passport ↗", "passport") +
       "</div>"
@@ -417,7 +425,9 @@ function ticket() {
       colors[places[state.active][0]] +
       '">' +
       facts(state.active, outing(state.active)) +
-      btn("Open directions ↗", "directions" + state.active, "quiet") +
+      (destination(state.active)
+        ? btn("Open directions ↗", "directions" + state.active, "quiet")
+        : "") +
       btn("Finish outing", "finish") +
       btn("Change the vibe", "reset", "quiet") +
       "</div>"
@@ -467,12 +477,12 @@ function logItem(e, feed = false) {
     (feed ? esc(aliasOf(e.owner)) + " · " : "") +
     esc(e.day) +
     " · " +
-    places[e.i][1] +
+    esc(e.mission ? stampCity(e) : berkeleyPlaces[e.i][1]) +
     "</small><h3>" +
-    (e.mission ? esc(e.mission.split(" · ")[0]) : places[e.i][2]) +
+    (e.mission ? esc(stampText(e).split(" · ")[0]) : berkeleyPlaces[e.i][2]) +
     "</h3>" +
     (e.mission
-      ? "<p>" + esc(e.mission.split(" · ").slice(1).join(" · ")) + "</p>"
+      ? "<p>" + esc(stampText(e).split(" · ").slice(1).join(" · ")) + "</p>"
       : "") +
     (e.photo ? '<img src="' + esc(e.photo) + '" alt="Outing photo">' : "") +
     "<p>" +
@@ -485,15 +495,30 @@ function logItem(e, feed = false) {
           e.day,
         )
       : "") +
-    btn(
-      e.mission ? "Share original idea" : "Share idea",
-      "invite" + e.i,
-      "pill",
-    ) +
+    (stampCity(e) !== cityName()
+      ? ""
+      : btn(
+          e.mission ? "Share original idea" : "Share idea",
+          "invite" + e.i,
+          "pill",
+        )) +
     "</article>"
   );
 }
+let weatherKey;
 function render() {
+  places = catalog(state.town);
+  $("#settings").textContent =
+    cityName() + (state.town?.zip ? " " + state.town.zip : "") + " ⌄";
+  const here = originPoint().join(",");
+  if (weatherKey !== here) {
+    near = null;
+    forecast = null;
+    weatherStatus = "Checking local weather…";
+    const refresh = weatherKey !== undefined;
+    weatherKey = here;
+    if (refresh && typeof fetch === "function") loadForecast();
+  }
   const page = route(),
     pages = {
       home: "Room",
@@ -521,7 +546,7 @@ function render() {
     content = '<div class="layout">' + scene() + ticket() + "</div>";
   if (page === "home") content = fieldGuide(content);
   if (page === "explore") {
-    title = "Around Berkeley";
+    title = "Around " + esc(cityName());
     sub = "Pick a place to make it today’s adventure.";
     let ids = places
       .map((_, i) => i)
@@ -531,11 +556,7 @@ function render() {
           : filter === "All" || moods[places[i][0]] === filter,
       );
     if (near) {
-      const distance = (i) =>
-        Math.hypot(
-          places[i][6] - near.latitude,
-          (places[i][7] - near.longitude) * 0.79,
-        );
+      const distance = (i) => (places[i].length > 6 ? miles(i) : Infinity);
       ids.sort((a, b) => distance(a) - distance(b));
     }
     content =
@@ -566,12 +587,13 @@ function render() {
         btn("Choose a mood", "home") +
         "</div>";
   }
+  if (page === "passport") content = usMap() + content;
   if (page === "friends") {
     title = "Friends";
     sub = "Trade postcards or plan a walk together.";
     content =
       (window.circleReady ? circle() : "") +
-      "<h2>Invite someone out</h2>" +
+      '<h2 class="inviteTitle">Invite someone out</h2>' +
       '<div class="grid">' +
       places
         .map(
@@ -579,7 +601,7 @@ function render() {
             '<article class="card" style="background:' +
             colors[q[0]] +
             '"><small>' +
-            q[1] +
+            esc(q[1]) +
             "</small><h3>" +
             q[2] +
             "</h3>" +
@@ -623,7 +645,9 @@ function preview(i, extra = null) {
           ? btn("Start quest →", "choose" + i)
           : btn("Edit time or budget", "settings")) +
       '<div class="questLinks">' +
-      btn("Directions ↗", "routeTo" + i, "quiet") +
+      (draft?.address || places[i].length > 6
+        ? btn("Directions ↗", "routeTo" + i, "quiet")
+        : "") +
       btn(
         state.saved.includes(i) ? "Unsave" : "Save for later",
         "mark" + i,
@@ -654,7 +678,7 @@ function options(list, v, suffix) {
 }
 function prefs() {
   show(
-    '<h2>My Berkeley day</h2><form id="prefs"><label>Time at destination<select name="time">' +
+    '<h2>My day</h2><form id="prefs"><label>Time at destination<select name="time">' +
       options([15, 20, 30, 45], state.time, " min") +
       '</select></label><label>Spending cap in dollars<select name="budget">' +
       options([0, 5, 10, 20], state.budget, "") +
@@ -694,7 +718,7 @@ function recap() {
           {
             day,
             i,
-            mission: outing(i) ? outing(i).name + " · " + outing(i).task : null,
+            mission: missionFor(i),
             note: f.querySelector("textarea").value,
             photo,
           },
@@ -741,6 +765,7 @@ document.onclick = async (e) => {
   if (a === "collage") return collage(b);
   if (a.startsWith("pin")) return preview(i);
   if (a === "account") return profile();
+  if (a === "cities") return cityPicker();
   if (a === "settings") return prefs();
   if (a === "reset") {
     save({ active: null });
@@ -764,7 +789,7 @@ document.onclick = async (e) => {
       },
       () =>
         show(
-          "<h2>Location unavailable</h2><p>You can browse every Berkeley outing manually.</p>",
+          "<h2>Location unavailable</h2><p>You can browse every outing manually.</p>",
         ),
       { timeout: 8000 },
     );
@@ -850,7 +875,7 @@ document.onclick = async (e) => {
   if (a.startsWith("invite")) {
     let url =
       "https://www.google.com/maps/search/?api=1&query=" +
-      places[i].slice(6).join(",");
+      (places[i].slice(6).join(",") || encodeURIComponent(cityName()));
     let text = "Come explore " + places[i][1] + " with me! " + places[i][2];
     try {
       if (navigator.share)

@@ -31,7 +31,7 @@ function duoList() {
       .map((d) => {
         const host = d.host === member.id,
           friend = aliasOf(host ? d.guest : d.host),
-          q = places[d.quest];
+          q = paired[d.quest];
         const controls = d.ready
           ? duoButton("Reveal both photos", "reveal", d.id, "primary")
           : d.accepted
@@ -73,22 +73,20 @@ function duoList() {
   );
 }
 function chooseDuo(friend) {
-  const options = places
-    .map((q, i) =>
-      eligible(i) ? '<option value="' + i + '">' + q[1] + "</option>" : "",
-    )
+  const options = paired
+    .map((q, i) => '<option value="' + i + '">' + q[2] + "</option>")
     .join("");
   show(
     "<h2>Double take</h2><p>Invite " +
       esc(aliasOf(friend)) +
-      ' to take a photo of the same prompt. Only the two of you can reveal the pair, once both photos are in.</p><label>Pick a stop<select id="duoStop">' +
+      ' to take a photo of the same prompt. Only the two of you can reveal the pair, once both photos are in.</p><label>Pick a prompt<select id="duoStop">' +
       options +
       '</select></label><div id="duoPrompt"></div>' +
       duoButton("Send quest invite", "send", friend, "primary"),
   );
   const select = $("#duoStop");
   select.onchange = () => {
-    $("#duoPrompt").innerHTML = facts(+select.value);
+    $("#duoPrompt").innerHTML = paired[+select.value][3];
   };
   select.onchange();
 }
@@ -110,9 +108,9 @@ async function jpeg(file) {
 function photoForm(d) {
   show(
     "<h2>" +
-      places[d.quest][2] +
+      paired[d.quest][2] +
       "</h2><p>" +
-      places[d.quest][3] +
+      paired[d.quest][3] +
       '</p><label>Your photo<input id="duoFile" type="file" accept="image/*"></label><img id="duoPreview" alt="Your selection" hidden><p>Once sealed, this photo can’t be replaced. It will be visible to your partner when both of you submit.</p><output id="duoStatus" role="status"></output>' +
       duoButton("Seal my photo", "submit", d.id, "primary"),
   );
@@ -172,9 +170,9 @@ async function duetClick(b) {
           friend = aliasOf(host ? d.guest : d.host);
         return show(
           "<small>Double take · " +
-            places[d.quest][1] +
+            paired[d.quest][1] +
             "</small><h2>" +
-            places[d.quest][2] +
+            paired[d.quest][2] +
             '</h2><div class="prints">' +
             [host ? 0 : 1, host ? 1 : 0]
               .map(

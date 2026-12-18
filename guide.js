@@ -18,7 +18,8 @@ const positions = [
 const seasons = ["Winter", "Spring", "Summer", "Autumn"];
 const seasonFor = (day) => Math.floor((Number(day.slice(5, 7)) % 12) / 3);
 const companion = () => esc(state.buddy || "Pip");
-const visited = (i) => state.log.some((e) => e.i === i);
+const visited = (i) =>
+  state.log.some((e) => stampCity(e) === cityName() && e.i === i);
 let forecast = null,
   weatherStatus = "Checking Berkeley weather…",
   monthChoice = "";
@@ -40,15 +41,13 @@ function calendarProgress() {
   const week = state.log.filter(
     (e) => e.day >= today(-offset) && e.day <= today(),
   );
-  const areas = new Set(
-    week.map((e) => districts.findIndex((d) => d.slice(1).includes(e.i))),
-  );
+  const areas = new Set(week.map((e) => areaOf(e)));
   const weeks = new Map();
   for (const e of state.log) {
     const n = (new Date(e.day + "T12:00").getDay() + 6) % 7;
     const monday = Date.parse(e.day) - n * 86400000;
     if (!weeks.has(monday)) weeks.set(monday, new Set());
-    weeks.get(monday).add(districts.findIndex((d) => d.slice(1).includes(e.i)));
+    weeks.get(monday).add(areaOf(e));
   }
   const win = [...weeks.values()].some((set) => set.size >= 2);
   return { streak, longest, win, count: areas.size };
@@ -66,9 +65,14 @@ function weatherLine() {
   );
 }
 async function loadForecast() {
+  const here = originPoint();
   try {
     const r = await fetch(
-      "https://api.open-meteo.com/v1/forecast?latitude=37.87&longitude=-122.27&current=temperature_2m,precipitation,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph",
+      "https://api.open-meteo.com/v1/forecast?latitude=" +
+        here[0].toFixed(2) +
+        "&longitude=" +
+        here[1].toFixed(2) +
+        "&current=temperature_2m,precipitation,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph",
       { signal: AbortSignal.timeout(7000) },
     );
     if (!r.ok) throw Error();
@@ -79,6 +83,7 @@ async function loadForecast() {
       )
     )
       throw Error();
+    if (here.join() !== originPoint().join()) return;
     forecast = c;
     weatherStatus =
       Math.round(c.temperature_2m) +
@@ -88,6 +93,7 @@ async function loadForecast() {
         : Math.round(c.wind_speed_10m) + " mph wind") +
       (roughWeather() ? " · Short stops first" : "");
   } catch {
+    if (here.join() !== originPoint().join()) return;
     forecast = null;
     weatherStatus = "Weather unavailable · using your preferences";
   }
@@ -103,12 +109,12 @@ function roughWeather() {
   );
 }
 function miles(i) {
-  const [lat, lng] = places[i].slice(6),
-    origin = near || { latitude: 37.8715, longitude: -122.269 };
-  return Math.hypot(
-    69 * (lat - origin.latitude),
-    54.5 * (lng - origin.longitude),
-  );
+  return places[i].length < 7
+    ? 0
+    : distanceMi(
+        near ? [near.latitude, near.longitude] : originPoint(),
+        places[i].slice(6),
+      );
 }
 function recommended(pool) {
   let options = pool.filter((i) => miles(i) <= (state.radius || Infinity));
@@ -169,9 +175,9 @@ function setup() {
       '</select></label></div><label>Daily pick radius<select name="radius">' +
       options([1, 2, 3, 5], state.radius || 3, " mi") +
       '</select></label><p id="origin">Straight-line distance from ' +
-      (near ? "your location" : "downtown Berkeley") +
+      (near ? "your location" : "the selected area") +
       '.</p><button type="button" id="originBtn" class="quiet">' +
-      (near ? "Use downtown" : "Use my location") +
+      (near ? "Use selected area" : "Use my location") +
       '</button><button class="primary">' +
       (finished() ? "Save preferences" : "Find my quest →") +
       "</button><output></output></form>",
@@ -183,7 +189,7 @@ function setup() {
   loc.onclick = () => {
     if (near) {
       near = null;
-      hint.textContent = "From downtown Berkeley.";
+      hint.textContent = "From the selected area.";
       loc.textContent = "Use my location";
       return;
     }
@@ -198,7 +204,7 @@ function setup() {
         if (owner !== key || !form.isConnected) return;
         near = p.coords;
         hint.textContent = "From your location for this session.";
-        loc.textContent = "Use downtown";
+        loc.textContent = "Use selected area";
         loc.disabled = false;
       },
       () => {
@@ -236,6 +242,7 @@ function fieldGuide(content) {
   const intro =
     !state.welcomed && !state.log.length
       ? '<div class="welcome"><strong>Hi, I’m Pip!</strong><span>Tell me what you like. I’ll pick our first stop.</span>' +
+        btn("Choose city", "cities", "pill") +
         btn("Meet Pip", "setup", "pill") +
         btn("Skip", "skipIntro", "quiet") +
         "</div>"
@@ -244,7 +251,7 @@ function fieldGuide(content) {
     intro +
     content +
     '<div class="weekly"><div><small>Monday – Sunday</small><h3>' +
-    (p.count >= 2 ? "Two neighborhoods explored!" : "Visit two neighborhoods") +
+    (p.count >= 2 ? "Two places explored!" : "Visit two places") +
     "</h3><p>" +
     Math.min(2, p.count) +
     " / 2 · " +
@@ -261,6 +268,7 @@ function fieldGuide(content) {
   );
 }
 function mapPage() {
+  if (cityName() !== homeCity) return usMap();
   return (
     '<div class="atlas"><div class="paperMap" role="group" aria-label="Illustrated Berkeley map">' +
     positions
@@ -418,7 +426,7 @@ async function collage(b) {
     for (const [j, e] of entries.entries()) {
       const x = 38 + (j % 3) * 340,
         y = 190 + Math.floor(j / 3) * 352,
-        q = places[e.i];
+        q = berkeleyPlaces[e.i];
       g.fillStyle = colors[q[0]];
       g.fillRect(x, y, 320, 330);
       let img = new Image();
@@ -441,7 +449,7 @@ async function collage(b) {
       g.fillStyle = "#282323";
       g.font = "bold 21px DM, sans-serif";
       g.fillText(
-        e.day.slice(-2) + " · " + (e.mission?.split(" · ")[0] || q[1]),
+        e.day.slice(-2) + " · " + (stampText(e).split(" · ")[0] || q[1]),
         x + 14,
         y + 301,
         291,

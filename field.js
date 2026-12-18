@@ -12,7 +12,7 @@ function destination(i) {
 function fieldActions(i) {
   return (
     '<div class="field">' +
-    btn("Change spot", "stops" + i, "pill") +
+    (cityName() === homeCity ? btn("Change spot", "stops" + i, "pill") : "") +
     btn("Try a twist", "remix" + i, "pill") +
     (draft ? btn("Reset", "original" + i, "quiet") : "") +
     '<div id="fieldPanel" aria-live="polite"></div></div>'
@@ -160,7 +160,7 @@ function remix(i) {
               mood +
               " photo challenge for a visitor to " +
               name +
-              " in Berkeley. Only photograph objects from a public path, no people or purchases. Max 22 words. Return only the instruction.",
+              " locally. Only photograph objects from a public path, no people or purchases. Max 22 words. Return only the instruction.",
           )
         ).trim();
         if (task.length < 12 || task.length > 210) throw Error();

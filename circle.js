@@ -202,7 +202,7 @@ async function social(cmd, ref, b) {
       if (
         cmd === "share" &&
         !confirm(
-          "Share this outing, date, note and any photo with all current and future friends?",
+          "Share this outing, city, date, note and any photo with all current and future friends?",
         )
       )
         return;
@@ -250,7 +250,7 @@ window.addEventListener("online", () => {
 function dailyPick(pool) {
   const rank = (n) => [
     state.saved.includes(n) ? -1 : 0,
-    state.log.filter((e) => e.i === n).length,
+    state.log.filter((e) => stampCity(e) === cityName() && e.i === n).length,
   ];
   const seed = [today(), state.nickname || "", state.budget, state.time]
     .join("")
